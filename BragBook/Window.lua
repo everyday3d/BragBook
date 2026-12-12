@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 local addon = ns.addon
 
-local WIDTH, ROW, TALLEST = 440, 20, 320
+local WIDTH, ROW, TALLEST = 480, 20, 320
 local GOLD = { 0.88, 0.70, 0.32 }
 local BRIGHT = { 0.95, 0.84, 0.54 }
 local ACCENT = GOLD
@@ -69,7 +69,8 @@ function addon.Shows(key, how)
     end))
 end
 
-local function Fill()    for _, c in ipairs(cells) do
+local function Fill()
+    for _, c in ipairs(cells) do
         c.value:SetText(addon.Shows(c.key, c.how))
         if addon.Picked(c.key) then c.click.mark:Show() else c.click.mark:Hide() end
     end    for _, h in ipairs(heroes) do
@@ -108,7 +109,7 @@ local function Layout()
     local big, chosen = {}, 0
     for _, key in ipairs(HEROES) do
         local row = RowFor(key)
-        if row and chosen < #heroes and addon.Shown(row) then
+        if row and chosen < 3 and addon.Shown(row) then
             chosen = chosen + 1
             local h = heroes[chosen]
             h.key, h.how = key, row[3]
@@ -116,8 +117,20 @@ local function Layout()
             big[key] = true
         end
     end
-    for i, h in ipairs(heroes) do
+    for i = 1, 3 do
+        local h = heroes[i]
         if i <= chosen then h.frame:Show() else h.key = nil; h.frame:Hide() end
+    end
+    -- the fourth card is always the time played, unless I have unticked it
+    local played, last = RowFor("played"), heroes[4]
+    if played and addon.Shown(played) then
+        last.key, last.how = "played", played[3]
+        last.words:SetText(played[2])
+        last.frame:Show()
+        big.played = true
+    else
+        last.key = nil
+        last.frame:Hide()
     end
 
     for _, piece in ipairs(made) do piece:Hide() end
@@ -227,14 +240,14 @@ local function Build()
     end
 
     heroes = {}
-    local wide = (WIDTH - 40 - 16) / 3
-    for i = 1, 3 do
+    local wide = (WIDTH - 40 - 24) / 4
+    for i = 1, 4 do
         local card = CreateFrame("Button", nil, frame)
         card:SetSize(wide, 62)
         card:SetPoint("TOPLEFT", 20 + (i - 1) * (wide + 8), -60)
         Card(card, { 0.090, 0.114, 0.160 }, { GOLD[1], GOLD[2], GOLD[3], 0.25 })
-        local value = Face(card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"), DISPLAY, 26)
-        value:SetPoint("TOP", 0, -10)
+        local value = Face(card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"), DISPLAY, 22)
+        value:SetPoint("TOP", 0, -12)
         value:SetTextColor(BRIGHT[1], BRIGHT[2], BRIGHT[3])
         local words = Face(card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"), PLAIN, 10)
         words:SetPoint("BOTTOM", 0, 9)
@@ -263,12 +276,12 @@ local function Build()
 
     Text(frame, "GameFontHighlightSmall", 20, 0, "Click a stat to pick what you brag about.", 0.59, 0.63, 0.72):SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 20, 56)
     local x = 20    for _, where in ipairs({ "say", "party", "guild" }) do
-        local b = Button(frame, "Brag to " .. where, 128, 24, function() addon.Brag(where) end)
+        local b = Button(frame, "Brag to " .. where, 141, 24, function() addon.Brag(where) end)
         b:SetPoint("BOTTOMLEFT", x, 14)
         -- hovering shows the very lines the click would send
         b:SetScript("OnEnter", function(self) addon.Preview(self, where) end)
         b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-        x = x + 136
+        x = x + 149
     end
     local since = 0
     frame:SetScript("OnUpdate", function(_, elapsed)

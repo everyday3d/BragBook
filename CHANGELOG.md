@@ -1,5 +1,10 @@
 # Brag Book changelog
 
+## 0.1.3
+
+### Changed
+- Time played has its own big card at the top, and the window is a little wider.
+
 ## 0.1.2
 
 ### Fixed
