@@ -1,0 +1,9 @@
+# Brag Book changelog
+
+## 0.1.0
+
+### New
+- **Your numbers, kept per character:** fighting, travel, riches and deeds, for this login and all time.
+- **Embarrassing, social, habits and work pages:** perfect 100 rolls, falling deaths, duels, AFK time and much more. Most are unticked until you want them, and all are counted either way.
+- **Trophy board window** with three big numbers and coins beside your gold. `/brag`
+- **Pick your brags:** click any stat, hover a button to see the lines, then tell say, party or guild, raid icons included.
