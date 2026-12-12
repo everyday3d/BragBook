@@ -1,5 +1,11 @@
 # Brag Book changelog
 
+## 0.1.1
+
+### Fixed
+- Levels gained now comes from your character's level, not just the levels since you installed.
+- "Swum" is now "Swam".
+
 ## 0.1.0
 
 ### New

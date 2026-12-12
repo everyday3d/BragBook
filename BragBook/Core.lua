@@ -274,9 +274,15 @@ local function Alive()
 end
 
 -- once a second or so: distance by my speed, time played, time in the air
+-- levels need no counting from the day of install: my level says how many I have gained
+function addon.Levels()
+    local level = UnitLevel and Plain(UnitLevel("player"), "number")
+    if level and level > 1 then Mine().levels = level - 1 end
+end
+
 function addon.Tick(elapsed)
-    addon.Add("played", elapsed)
-    if UnitOnTaxi and UnitOnTaxi("player") then
+    addon.Levels()
+    addon.Add("played", elapsed)    if UnitOnTaxi and UnitOnTaxi("player") then
         addon.Add("airtime", elapsed)
     else
         local speed = GetUnitSpeed and Plain(GetUnitSpeed("player"), "number") or 0
