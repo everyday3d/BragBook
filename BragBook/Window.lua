@@ -1,19 +1,19 @@
--- The book itself, as a trophy board: a dark panel with a gold line, three big numbers, the rest listed below, and a switch
--- between all time and this login. Below it, buttons to brag with.
+-- The book: a dark glass panel with rounded corners, chapters down the left and one short list at a time. Click a
+-- number to brag about it. Plain lettering and one teal accent: the numbers are the show.
 local ADDON, ns = ...
 local addon = ns.addon
 
-local WIDTH, ROW, TALLEST = 480, 20, 320
-local GOLD = { 0.88, 0.70, 0.32 }
-local BRIGHT = { 0.95, 0.84, 0.54 }
-local ACCENT = GOLD
-local DISPLAY, PLAIN = "Fonts\\MORPHEUS.TTF", "Fonts\\FRIZQT__.TTF"
-local WHITE = "Interface\\Buttons\\WHITE8X8"
--- the numbers that get a big card, in this order: the first three that are ticked
-local HEROES = { "kills", "perfect", "falls", "duelsWon", "deaths", "quests", "bestDamage", "jumps" }
+local WIDTH, SIDE, ROW, TOP = 470, 118, 22, 62
+local ACCENT = { 0.20, 0.84, 0.75 }
+local INK, FADED, GROUND = { 0.90, 0.92, 0.95 }, { 0.53, 0.58, 0.65 }, { 0.051, 0.071, 0.106, 0.97 }
+local EDGE = { 0.14, 0.19, 0.25, 1 }
+local PLAIN = "Fonts\\FRIZQT__.TTF"
+local MEDIA, ROUND = "Interface\\AddOns\\BragBook\\media\\", 10
+local CORNERS = { { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 }, { "BOTTOMLEFT", 0, 1, 1, 0 }, { "BOTTOMRIGHT", 1, 0, 1, 0 } }
+local TAB_NAMES = { ["Getting about"] = "Travel", Embarrassing = "Shame" }
 
-local frame, body, scroll, thumb
-local heroes, tabs, cells, made, clicks = {}, {}, {}, {}, {}
+local frame, under, times, chosen
+local tabs, rows, switches = {}, {}, {}
 local today = false          -- showing this login rather than all time
 
 local function Text(parent, font, x, y, words, r, g, b)
@@ -24,36 +24,53 @@ local function Text(parent, font, x, y, words, r, g, b)
     return fs
 end
 
-local function Line(parent, layer, r, g, b, a)
+local function Words(parent, size, color)
+    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fs:SetFont(PLAIN, size, "")
+    fs:SetTextColor(color[1], color[2], color[3])
+    return fs
+end
+
+local function Block(parent, layer, color, alpha)
     local t = parent:CreateTexture(nil, layer)
-    t:SetColorTexture(r, g, b, a)
+    t:SetColorTexture(color[1], color[2], color[3], alpha or color[4] or 1)
     return t
 end
 
-local function Face(fs, path, size) fs:SetFont(path, size, ""); return fs end
-
--- a flat card: a fill and a one pixel edge
-local function Card(parent, fill, edge)
-    local bg = Line(parent, "BACKGROUND", fill[1], fill[2], fill[3], fill[4] or 1)
-    bg:SetAllPoints()
-    for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, 1 }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, 1 },
-                            { "TOPLEFT", "BOTTOMLEFT", 1 }, { "TOPRIGHT", "BOTTOMRIGHT", 1 } }) do
-        local t = Line(parent, "BORDER", edge[1], edge[2], edge[3], edge[4] or 1)
-        t:SetPoint(side[1]); t:SetPoint(side[2])
-        if side[3] then t:SetWidth(side[3]) end
-        if side[4] then t:SetHeight(side[4]) end
+-- the panel: a middle band, a strip above and below it, four round corners, and a thin edge that follows them
+local function Panel(f)
+    local function Strip(layer, color, a, ax, ay, b, bx, by)
+        local t = Block(f, layer, color)
+        t:SetPoint(a, ax, ay); t:SetPoint(b, bx, by)
+        return t
     end
-    return bg
+    Strip("BACKGROUND", GROUND, "TOPLEFT", 0, -ROUND, "BOTTOMRIGHT", 0, ROUND)
+    Strip("BACKGROUND", GROUND, "TOPLEFT", ROUND, 0, "TOPRIGHT", -ROUND, 0):SetHeight(ROUND)
+    Strip("BACKGROUND", GROUND, "BOTTOMLEFT", ROUND, 0, "BOTTOMRIGHT", -ROUND, 0):SetHeight(ROUND)
+    Strip("BORDER", EDGE, "TOPLEFT", ROUND, 0, "TOPRIGHT", -ROUND, 0):SetHeight(1)
+    Strip("BORDER", EDGE, "BOTTOMLEFT", ROUND, 0, "BOTTOMRIGHT", -ROUND, 0):SetHeight(1)
+    Strip("BORDER", EDGE, "TOPLEFT", 0, -ROUND, "BOTTOMLEFT", 0, ROUND):SetWidth(1)
+    Strip("BORDER", EDGE, "TOPRIGHT", 0, -ROUND, "BOTTOMRIGHT", 0, ROUND):SetWidth(1)
+    for _, spot in ipairs(CORNERS) do
+        for _, piece in ipairs({ { "corner", "BACKGROUND", GROUND }, { "rim", "BORDER", EDGE } }) do
+            local t = f:CreateTexture(nil, piece[2])
+            t:SetTexture(MEDIA .. piece[1])
+            t:SetTexCoord(spot[2], spot[3], spot[4], spot[5])
+            t:SetSize(ROUND, ROUND)
+            t:SetPoint(spot[1])
+            t:SetVertexColor(piece[3][1], piece[3][2], piece[3][3], piece[3][4])
+        end
+    end
 end
 
-local function Button(parent, words, width, height, onClick)
+-- words that can be clicked: no box, just a brighter word under the pointer
+local function Link(parent, words, width, onClick)
     local b = CreateFrame("Button", nil, parent)
-    b:SetSize(width, height)
-    b.bg = Card(b, { 0.090, 0.114, 0.160 }, { GOLD[1], GOLD[2], GOLD[3], 0.35 })
-    b.label = Face(b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"), PLAIN, 11)
+    b:SetSize(width, 20)
+    b.label = Words(b, 12, INK)
     b.label:SetPoint("CENTER")
     b.label:SetText(words)
-    local glow = Line(b, "HIGHLIGHT", GOLD[1], GOLD[2], GOLD[3], 0.18)
+    local glow = Block(b, "HIGHLIGHT", ACCENT, 0.12)
     glow:SetAllPoints()
     b:SetScript("OnClick", onClick)
     return b
@@ -69,141 +86,160 @@ function addon.Shows(key, how)
     end))
 end
 
-local function Fill()
-    for _, c in ipairs(cells) do
-        c.value:SetText(addon.Shows(c.key, c.how))
-        if addon.Picked(c.key) then c.click.mark:Show() else c.click.mark:Hide() end
-    end    for _, h in ipairs(heroes) do
-        if h.key then
-            h.value:SetText(addon.Shows(h.key, h.how))
-            if addon.Picked(h.key) then h.mark:Show() else h.mark:Hide() end
-        end    end
-    for _, tab in ipairs(tabs) do
-        local on = tab.today == today
-        if on then tab.bg:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1); tab.label:SetTextColor(0.09, 0.07, 0.04)
-        else tab.bg:SetColorTexture(0.090, 0.114, 0.160, 1); tab.label:SetTextColor(0.59, 0.63, 0.72) end
-    end
-end
-
-local function RowFor(key)
+-- the chapters that have anything ticked, and the ticked rows of each
+local function Chapters()
+    local out = {}
     for _, page in ipairs(addon.PAGES) do
-        for _, row in ipairs(page[2]) do if row[1] == key then return row end end
+        local list = {}
+        for _, row in ipairs(page[2]) do if addon.Shown(row) then list[#list + 1] = row end end
+        if #list > 0 then out[#out + 1] = { name = page[1], title = TAB_NAMES[page[1]] or page[1], rows = list } end
     end
+    return out
 end
 
--- where the little gold bar sits beside the list
-local function Thumb()
-    local range = scroll:GetVerticalScrollRange() or 0
-    local view = scroll:GetHeight() or 0
-    if range <= 0 or view <= 0 then thumb:Hide(); return end
-    local size = math.max(24, view * view / (view + range))
-    thumb:SetHeight(size)
-    thumb:ClearAllPoints()
-    thumb:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 8, -(view - size) * (scroll:GetVerticalScroll() or 0) / range)
-    thumb:Show()
+local function Line(i)
+    local r = rows[i]
+    if r then return r end
+    r = CreateFrame("Button", nil, frame)
+    r:SetSize(WIDTH - SIDE - 28, ROW)
+    r:SetPoint("TOPLEFT", SIDE + 14, -TOP - (i - 1) * ROW)
+    r.mark = CreateFrame("Frame", nil, r)
+    r.mark:SetAllPoints()
+    local wash = Block(r.mark, "BACKGROUND", ACCENT, 0.10)
+    wash:SetAllPoints()
+    local bar = Block(r.mark, "ARTWORK", ACCENT)
+    bar:SetPoint("TOPLEFT", 0, -3); bar:SetPoint("BOTTOMLEFT", 0, 3); bar:SetWidth(2)
+    local rule = Block(r, "BORDER", EDGE, 0.7)
+    rule:SetPoint("BOTTOMLEFT"); rule:SetPoint("BOTTOMRIGHT"); rule:SetHeight(1)
+    local glow = Block(r, "HIGHLIGHT", INK, 0.06)
+    glow:SetAllPoints()
+    r.name = Words(r, 12, INK); r.name:SetPoint("LEFT", 8, 0)
+    r.value = Words(r, 12, INK); r.value:SetPoint("RIGHT", -4, 0)
+    r:SetScript("OnClick", function(self) addon.TogglePick(self.key); addon.Redraw() end)
+    rows[i] = r
+    return r
 end
 
--- the big numbers, then the rows that are ticked, page by page
-local function Layout()
-    if not body then return end
-    local big, chosen = {}, 0
-    for _, key in ipairs(HEROES) do
-        local row = RowFor(key)
-        if row and chosen < 3 and addon.Shown(row) then
-            chosen = chosen + 1
-            local h = heroes[chosen]
-            h.key, h.how = key, row[3]
-            h.words:SetText(row[2])
-            big[key] = true
+-- time played: this character, and everyone on the account that the book has met
+function addon.Times()
+    local total, count = addon.Account()
+    return "Played " .. addon.Value("played", "time") .. "  \194\183  account " .. addon.Format(total, "time")
+        .. " (" .. count .. (count == 1 and " character)" or " characters)")
+end
+
+local function Fill()
+    if not frame then return end
+    local chapters = Chapters()
+    local open = chapters[1]
+    for _, c in ipairs(chapters) do if c.name == chosen then open = c end end
+    chosen = open and open.name or nil
+
+    for i = 1, math.max(#chapters, #tabs) do
+        local tab, c = tabs[i], chapters[i]
+        if not tab then
+            tab = Link(frame, "", SIDE - 20, function(self) chosen = self.chapter; addon.Redraw() end)
+            tab:SetPoint("TOPLEFT", 10, -TOP - (i - 1) * 24)
+            tab.label:ClearAllPoints(); tab.label:SetPoint("LEFT", 8, 0)
+            tabs[i] = tab
         end
-    end
-    for i = 1, 3 do
-        local h = heroes[i]
-        if i <= chosen then h.frame:Show() else h.key = nil; h.frame:Hide() end
-    end
-    -- the fourth card is always the time played, unless I have unticked it
-    local played, last = RowFor("played"), heroes[4]
-    if played and addon.Shown(played) then
-        last.key, last.how = "played", played[3]
-        last.words:SetText(played[2])
-        last.frame:Show()
-        big.played = true
-    else
-        last.key = nil
-        last.frame:Hide()
+        if c then
+            tab.chapter = c.name
+            tab.label:SetText(c.title)
+            local color = c.name == chosen and ACCENT or FADED
+            tab.label:SetTextColor(color[1], color[2], color[3])
+            tab:Show()
+        else
+            tab:Hide()
+        end
     end
 
-    for _, piece in ipairs(made) do piece:Hide() end
-    local used = 0
-    local function Put(point, x, y, words, color, size, face)
-        used = used + 1
-        local fs = made[used]
-        if not fs then fs = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); made[used] = fs end
-        fs:SetFont(face or PLAIN, size or 12, "")
-        fs:ClearAllPoints()
-        fs:SetPoint(point, x, y)
-        fs:SetText(words)
-        fs:SetTextColor(color[1], color[2], color[3])
-        fs:Show()
-        return fs
-    end
-    cells = {}
-    for _, click in ipairs(clicks) do click:Hide() end
-    -- the whole row is the button that picks it
-    local function Click(y, key)
-        local n = #cells + 1
-        local b = clicks[n]
-        if not b then
-            b = CreateFrame("Button", nil, body)
-            b:SetSize(WIDTH - 40, ROW)
-            b.mark = CreateFrame("Frame", nil, b)
-            b.mark:SetAllPoints()
-            local wash = Line(b.mark, "BACKGROUND", GOLD[1], GOLD[2], GOLD[3], 0.14)
-            wash:SetAllPoints()
-            local bar = Line(b.mark, "ARTWORK", GOLD[1], GOLD[2], GOLD[3], 1)
-            bar:SetPoint("TOPLEFT", 0, -2); bar:SetPoint("BOTTOMLEFT", 0, 2); bar:SetWidth(2)
-            local glow = Line(b, "HIGHLIGHT", 1, 1, 1, 0.07)
-            glow:SetAllPoints()
-            b:SetScript("OnClick", function(self) addon.TogglePick(self.key); Fill() end)
-            clicks[n] = b
-        end
-        b.key = key
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", 0, y)
-        b:Show()
-        return b
-    end
-    local y = 0    for _, page in ipairs(addon.PAGES) do
-        local rows = {}
-        for _, row in ipairs(page[2]) do if addon.Shown(row) and not big[row[1]] then rows[#rows + 1] = row end end
-        if #rows > 0 then
-            Put("TOPLEFT", 4, y - 4, page[1], GOLD, 15, DISPLAY)
-            y = y - ROW - 4
-            for _, row in ipairs(rows) do
-                local click = Click(y, row[1])
-                Put("TOPLEFT", 8, y - 4, row[2], { 0.86, 0.88, 0.93 })
-                cells[#cells + 1] = { key = row[1], how = row[3], click = click, value = Put("TOPRIGHT", -4, y - 4, "", BRIGHT) }
-                y = y - ROW
-            end
-            y = y - 6
+    local list = open and open.rows or {}
+    for i = 1, math.max(#list, #rows) do
+        local row = list[i]
+        if row then
+            local r = Line(i)
+            r.key = row[1]
+            r.name:SetText(row[2])
+            r.value:SetText(addon.Shows(row[1], row[3]))
+            if addon.Picked(row[1]) then r.mark:Show() else r.mark:Hide() end
+            r:Show()
+        else
+            rows[i]:Hide()
         end
     end
-    local height = math.max(-y, ROW)
-    local view = math.min(height, TALLEST)
-    body:SetSize(WIDTH - 40, height)
-    scroll:SetSize(WIDTH - 40, view)
-    frame:SetSize(WIDTH, view + 206)
-    scroll:SetVerticalScroll(0)
+
+    local who = (UnitName and UnitName("player")) or ""
+    under:SetText(who)
+    times:SetText(addon.Times())
+    for _, s in ipairs(switches) do
+        local color = s.today == today and ACCENT or FADED
+        s.label:SetTextColor(color[1], color[2], color[3])
+    end
+
+    -- as tall as the longest of the two columns, so nothing ever needs scrolling
+    local most = 0
+    for _, c in ipairs(chapters) do most = math.max(most, #c.rows) end
+    frame:SetSize(WIDTH, TOP + math.max(most * ROW, #chapters * 24, 5 * ROW) + 48)
+end
+addon.Redraw = Fill
+
+local function Build()
+    frame = CreateFrame("Frame", "BragBook_Window", UIParent)
+    frame:SetFrameStrata("HIGH")
+    frame:SetPoint("CENTER")
+    frame:SetSize(WIDTH, 340)
+    frame:SetMovable(true); frame:EnableMouse(true); frame:SetClampedToScreen(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    Panel(frame)
+
+    local title = Words(frame, 15, INK)
+    title:SetPoint("TOPLEFT", 18, -15)
+    title:SetText("Brag Book")
+    local split = Block(frame, "BORDER", EDGE)
+    split:SetPoint("TOPLEFT", SIDE, -12); split:SetPoint("BOTTOMLEFT", SIDE, 12); split:SetWidth(1)
+
+    under = Words(frame, 11, FADED)
+    under:SetPoint("TOPLEFT", SIDE + 22, -17)
+    times = Words(frame, 11, INK)
+    times:SetPoint("TOPLEFT", SIDE + 22, -40)
+    local close = Link(frame, "x", 20, function() frame:Hide() end)
+    close:SetPoint("TOPRIGHT", -10, -12)
+    switches = {}
+    for i, words in ipairs({ "All time", "This login" }) do
+        local s = Link(frame, words, i == 1 and 56 or 68, function() today = i == 2; Fill() end)
+        s.today = i == 2
+        s:SetPoint("TOPRIGHT", i == 1 and -110 or -36, -12)
+        switches[i] = s
+    end
+
+    local lead = Words(frame, 11, FADED)
+    lead:SetPoint("BOTTOMLEFT", SIDE + 22, 19)
+    lead:SetText("Click a number, then brag to")
+    for i, where in ipairs({ "say", "party", "guild" }) do
+        local b = Link(frame, (where:gsub("^%l", string.upper)), 44, function() addon.Brag(where) end)
+        b:SetPoint("BOTTOMRIGHT", -14 - (3 - i) * 48, 14)
+        -- hovering shows the very lines the click would send
+        b:SetScript("OnEnter", function(self) addon.Preview(self, where) end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    end
+
+    local since = 0
+    frame:SetScript("OnUpdate", function(_, elapsed)
+        since = since + elapsed
+        if since >= 1 then since = 0; Fill() end
+    end)
+    if UISpecialFrames then table.insert(UISpecialFrames, "BragBook_Window") end
+    frame:Hide()
     Fill()
-    Thumb()
 end
-addon.Redraw = function() if frame then Layout() end end
 
 function addon.Preview(owner, where)
     local tip = _G.GameTooltip
     if not tip then return end
     tip:SetOwner(owner, "ANCHOR_TOP")
-    tip:AddLine("Clicking says this in " .. where .. " (all time):", GOLD[1], GOLD[2], GOLD[3])
+    tip:AddLine("Clicking says this in " .. where .. " (all time):", ACCENT[1], ACCENT[2], ACCENT[3])
     local lines = addon.Highlights()
     if #lines == 0 then tip:AddLine("Nothing to brag about yet.", 0.6, 0.63, 0.7) end
     for _, line in ipairs(lines) do
@@ -211,86 +247,6 @@ function addon.Preview(owner, where)
         tip:AddLine(drawn, 1, 1, 1, true)
     end
     tip:Show()
-end
-
-local function Build()
-    frame = CreateFrame("Frame", "BragBook_Window", UIParent)
-    frame:SetFrameStrata("HIGH")
-    frame:SetPoint("CENTER")
-    frame:SetSize(WIDTH, 420)
-    frame:SetMovable(true); frame:EnableMouse(true); frame:SetClampedToScreen(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    Card(frame, { 0.051, 0.067, 0.094, 0.97 }, { 0.23, 0.27, 0.34 })
-    local top = Line(frame, "ARTWORK", GOLD[1], GOLD[2], GOLD[3], 1)
-    top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(2)
-
-    Face(Text(frame, "GameFontNormalLarge", 20, -14, "Brag Book", 1, 1, 1), DISPLAY, 24)
-    Face(Text(frame, "GameFontHighlightSmall", 20, -40, (UnitName and UnitName("player") or ""), 0.59, 0.63, 0.72), PLAIN, 11)
-
-    local close = Button(frame, "x", 20, 20, function() frame:Hide() end)
-    close:SetPoint("TOPRIGHT", -12, -12)
-    tabs = {}
-    for i, words in ipairs({ "All time", "This login" }) do
-        local tab = Button(frame, words, 78, 20, function() today = i == 2; Fill() end)
-        tab.today = i == 2
-        tab:SetPoint("TOPRIGHT", -40 - (2 - i) * 82, -12)
-        tabs[i] = tab
-    end
-
-    heroes = {}
-    local wide = (WIDTH - 40 - 24) / 4
-    for i = 1, 4 do
-        local card = CreateFrame("Button", nil, frame)
-        card:SetSize(wide, 62)
-        card:SetPoint("TOPLEFT", 20 + (i - 1) * (wide + 8), -60)
-        Card(card, { 0.090, 0.114, 0.160 }, { GOLD[1], GOLD[2], GOLD[3], 0.25 })
-        local value = Face(card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"), DISPLAY, 22)
-        value:SetPoint("TOP", 0, -12)
-        value:SetTextColor(BRIGHT[1], BRIGHT[2], BRIGHT[3])
-        local words = Face(card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"), PLAIN, 10)
-        words:SetPoint("BOTTOM", 0, 9)
-        words:SetTextColor(0.59, 0.63, 0.72)
-        local mark = CreateFrame("Frame", nil, card)
-        mark:SetAllPoints()
-        local bar = Line(mark, "ARTWORK", GOLD[1], GOLD[2], GOLD[3], 1)
-        bar:SetPoint("TOPLEFT"); bar:SetPoint("TOPRIGHT"); bar:SetHeight(3)
-        local glow = Line(card, "HIGHLIGHT", 1, 1, 1, 0.07)
-        glow:SetAllPoints()
-        heroes[i] = { frame = card, value = value, words = words, mark = mark }
-        card:SetScript("OnClick", function() if heroes[i].key then addon.TogglePick(heroes[i].key); Fill() end end)    end
-
-    scroll = CreateFrame("ScrollFrame", nil, frame)
-    scroll:SetPoint("TOPLEFT", 20, -134)
-    body = CreateFrame("Frame", nil, scroll)
-    scroll:SetScrollChild(body)
-    scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
-        local range = self:GetVerticalScrollRange() or 0
-        self:SetVerticalScroll(math.max(0, math.min(range, (self:GetVerticalScroll() or 0) - delta * ROW * 3)))
-        Thumb()
-    end)
-    thumb = Line(frame, "ARTWORK", GOLD[1], GOLD[2], GOLD[3], 0.6)
-    thumb:SetTexture(WHITE); thumb:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.6); thumb:SetWidth(3)
-
-    Text(frame, "GameFontHighlightSmall", 20, 0, "Click a stat to pick what you brag about.", 0.59, 0.63, 0.72):SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 20, 56)
-    local x = 20    for _, where in ipairs({ "say", "party", "guild" }) do
-        local b = Button(frame, "Brag to " .. where, 141, 24, function() addon.Brag(where) end)
-        b:SetPoint("BOTTOMLEFT", x, 14)
-        -- hovering shows the very lines the click would send
-        b:SetScript("OnEnter", function(self) addon.Preview(self, where) end)
-        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-        x = x + 149
-    end
-    local since = 0
-    frame:SetScript("OnUpdate", function(_, elapsed)
-        since = since + elapsed
-        if since >= 1 then since = 0; Fill(); Thumb() end
-    end)
-    if UISpecialFrames then table.insert(UISpecialFrames, "BragBook_Window") end
-    frame:Hide()
-    Layout()
 end
 
 function addon.Toggle()

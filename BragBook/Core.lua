@@ -59,7 +59,37 @@ function addon.InitDB()
 end
 local function Mine() return mine or addon.InitDB() end
 
-function addon.Get(key) return Mine()[key] or 0 end
+-- the game keeps lifetime statistics of its own, from the character's first day. Where it has one I use it; my own
+-- count stays for the rest, and for any the game leaves blank ("--" does not always mean none)
+local STATS = {
+    kills = 1487, critters = 108, deaths = 60, falls = 114, drowned = 112, duelsWon = 319, duelsLost = 320,
+    flights = 349, hearths = 353, quests = 98, fish = 1456, dungeons = 932, summoned = 2277, lols = 1066,
+    meals = 347, drinks = 346, bandages = 344, richest = 334, earned = 328, questMoney = 326, vendorMoney = 921,
+}
+local COIN = { Gold = 10000, Silver = 100, Copper = 1 }
+function addon.FromGame(key)
+    local id = STATS[key]
+    if not (id and GetStatistic) then return nil end
+    local ok, words = pcall(GetStatistic, id)
+    if not ok or type(words) ~= "string" then return nil end
+    words = words:gsub(",", "")
+    local money
+    for n, coin in words:gmatch("(%d+)|T[^|]-(%a+)Icon[^|]*|t") do money = (money or 0) + tonumber(n) * (COIN[coin] or 0) end
+    local n = money or tonumber(words:match("^%d+"))
+    if n and n > 0 then return n end
+end
+
+function addon.Get(key) return addon.FromGame(key) or Mine()[key] or 0 end
+
+-- time played over the whole account: the game does not tell addons, so I add up the characters the book has met
+function addon.Account()
+    Mine()
+    local total, count = 0, 0
+    for _, book in pairs((db and db.characters) or {}) do
+        if (book.played or 0) > 0 then total, count = total + book.played, count + 1 end
+    end
+    return total, count
+end
 function addon.Session(key) return session[key] or 0 end
 
 function addon.Add(key, n)
@@ -98,7 +128,7 @@ end
 -- the words for a row: this login's when "now" is set
 function addon.Value(key, how, now)
     local value
-    if now then value = session[key] else value = Mine()[key] end
+    if now then value = session[key] else value = addon.FromGame(key) or Mine()[key] end
     if how == "text" then return addon.Top(value) or "-" end
     return addon.Format(value or 0, how)
 end

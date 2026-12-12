@@ -1,5 +1,14 @@
 # Brag Book changelog
 
+## 0.2.0
+
+### Changed
+- A new look: a rounded dark glass window with chapters down the side and no scrolling.
+- All time now uses the game's own lifetime totals where it keeps them: killing blows, deaths, quests, flights, hearths, fish, money and more.
+
+### New
+- Time played for your whole account, added up from the characters Brag Book has seen.
+
 ## 0.1.3
 
 ### Changed
