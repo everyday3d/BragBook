@@ -1,5 +1,10 @@
 # Brag Book changelog
 
+## 0.1.2
+
+### Fixed
+- All-time Time played now comes from the game's own total, not from the day you installed.
+
 ## 0.1.1
 
 ### Fixed

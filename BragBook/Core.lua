@@ -280,8 +280,37 @@ function addon.Levels()
     if level and level > 1 then Mine().levels = level - 1 end
 end
 
-function addon.Tick(elapsed)
-    addon.Levels()
+-- time played: the game knows it from the character's first day, so I ask it rather than count from my own
+function addon.Played(total)
+    total = Plain(total, "number")
+    if not total or total <= 0 then return end
+    local m = Mine()
+    -- the life I am timing moves along with the clock, or the jump would look like one very long life
+    if m.aliveSince then m.aliveSince = m.aliveSince + (total - (m.played or 0)) end
+    m.played = total
+end
+
+-- ask, without the answer being written into chat
+local quiet = {}
+local function Unquiet()
+    for _, chat in ipairs(quiet) do chat:RegisterEvent("TIME_PLAYED_MSG") end
+    quiet = {}
+end
+function addon.AskPlayed()
+    if not RequestTimePlayed then return end
+    for i = 1, _G.NUM_CHAT_WINDOWS or 10 do
+        local chat = _G["ChatFrame" .. i]
+        if chat and chat.IsEventRegistered and chat:IsEventRegistered("TIME_PLAYED_MSG") then
+            chat:UnregisterEvent("TIME_PLAYED_MSG")
+            quiet[#quiet + 1] = chat
+        end
+    end
+    RequestTimePlayed()
+    -- chat listens again in a moment, so /played still answers me
+    if C_Timer then C_Timer.After(3, Unquiet) else Unquiet() end
+end
+
+function addon.Tick(elapsed)    addon.Levels()
     addon.Add("played", elapsed)    if UnitOnTaxi and UnitOnTaxi("player") then
         addon.Add("airtime", elapsed)
     else
@@ -365,7 +394,7 @@ end
 local HEARTH = { [8690] = true }
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "PLAYER_DEAD", "PLAYER_REGEN_ENABLED", "PARTY_KILL", "CHAT_MSG_LOOT",
-                     "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "UNIT_SPELLCAST_SUCCEEDED", "LOOT_OPENED" }) do
+                     "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "TIME_PLAYED_MSG", "UNIT_SPELLCAST_SUCCEEDED", "LOOT_OPENED" }) do
     pcall(events.RegisterEvent, events, e)
 end
 events:SetScript("OnEvent", function(_, event, a, b, c)
@@ -373,6 +402,8 @@ events:SetScript("OnEvent", function(_, event, a, b, c)
         addon.InitDB()
         if GetMoney then addon.Money(GetMoney()) end
         if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(1, function() addon.Tick(1) end) end
+        if C_Timer then C_Timer.After(5, function() pcall(addon.AskPlayed) end) end
+    elseif event == "TIME_PLAYED_MSG" then addon.Played(a)
     elseif event == "PLAYER_MONEY" then addon.Money(GetMoney())
     elseif event == "PLAYER_DEAD" then
         Alive()

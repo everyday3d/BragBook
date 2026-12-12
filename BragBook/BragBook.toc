@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Brag Book
 ## Notes: The numbers worth showing off: kills, deaths, best fights, miles walked, jumps, gold and more.
-## Version: 0.1.1
+## Version: 0.1.2
 ## X-Curse-Project-ID: 1870212
 ## Author: everyday3d
 ## License: GPL-3.0-or-later
