@@ -1,5 +1,14 @@
 # Brag Book changelog
 
+## 0.3.1
+
+### Fixed
+- Card names, some numbers and some buttons could show up blank.
+- A long card name was cut off.
+
+### New
+- Hover a card to see what it counts, your all-time and this-login numbers, and how it reads as a brag.
+
 ## 0.3.0
 
 ### Changed

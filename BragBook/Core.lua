@@ -251,6 +251,9 @@ local function Sentence(row)
     return ICONS[key] and (ICONS[key] .. " " .. words) or words
 end
 
+addon.Sentence = Sentence
+function addon.Since() return Mine().since end
+
 -- the lines worth saying out loud: what I picked, or a handful when I have picked nothing
 function addon.Highlights()
     local byKey, chosen, any = {}, {}, false

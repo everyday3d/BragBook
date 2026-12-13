@@ -29,6 +29,7 @@ local ICONS = {
 
 local frame, who, account, hero, heroWords, chosen
 local tabs, cards, switches, brags = {}, {}, {}, {}
+local lettering = {}          -- every string in my own font
 local today = false          -- showing this login rather than all time
 
 local function Text(parent, font, x, y, words, r, g, b)
@@ -48,7 +49,25 @@ local function Words(parent, size, color, bold)
     local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     Face(fs, size, bold)
     fs:SetTextColor(color[1], color[2], color[3])
+    lettering[#lettering + 1] = fs
     return fs
+end
+
+-- The game reads a font file the first time it is wanted, and a string written before then can stay blank: its
+-- words are all there but never drawn. So ask for both files as I load, and write each string afresh on a redraw
+local early = CreateFrame("Frame", nil, UIParent)
+for _, bold in ipairs({ false, true }) do
+    local fs = early:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    Face(fs, 12, bold)
+    fs:SetPoint("BOTTOMRIGHT", UIParent, "TOPLEFT", 0, 0)          -- off the screen
+    fs:SetText("Brag Book")
+end
+
+local function Rewrite()
+    for _, fs in ipairs(lettering) do
+        local words = fs:GetText()
+        if words then fs:SetText(""); fs:SetText(words) end
+    end
 end
 
 local function Tint(texture, color, alpha)
@@ -127,12 +146,18 @@ end
 
 -- in the window money wears real coins; chat cannot send pictures, so brags keep the letters
 local COINS = { g = "Gold", s = "Silver", c = "Copper" }
-function addon.Shows(key, how)
-    local words = addon.Value(key, how, today)
-    if how ~= "money" then return words end
+-- names too long for a card
+local SHORT = { bestDps = "Best per second", mailMoney = "Gold from mail" }
+
+local function Coins(words)
     return (words:gsub("(%d)([gsc])", function(digit, coin)
         return digit .. "|TInterface\\MoneyFrame\\UI-" .. COINS[coin] .. "Icon:0|t"
     end))
+end
+function addon.Shows(key, how)
+    local words = addon.Value(key, how, today)
+    if how ~= "money" then return words end
+    return Coins(words)
 end
 
 -- the chapters that have anything ticked, and the ticked rows of each
@@ -158,8 +183,76 @@ local function Headline()
     return first
 end
 
-local function Card(i)
-    local c = cards[i]
+-- what each number is, for the card under the mouse
+local ABOUT = {
+    kills = "Enemies you finished off.", critters = "Harmless little animals you killed.", deaths = "Every time you hit the floor.",
+    life = "Your longest stretch without dying.", bestDamage = "Your biggest total for one fight, from the game's damage meter.",
+    bestDps = "Your fastest damage in one fight.", bestHealing = "Your biggest healing total for one fight.",
+    damage = "All the damage you have done, fight by fight.", healing = "All the healing you have done, fight by fight.",
+    interrupts = "Enemy casts you stopped.",
+    foot = "Distance on your own two feet.", ridden = "Distance on a mount.", swum = "Distance in the water.",
+    flights = "Flight paths you have taken.", airtime = "Time spent on flight paths.", jumps = "Every hop, needed or not.",
+    hearths = "Times you used your hearthstone.",
+    earned = "All the money that has come your way.", spent = "All the money that has left your bags.",
+    richest = "The most money you have held at once.", bestPay = "The most money you got in one go.",
+    rares = "Blue items you looted.", epics = "Purple items you looted.",
+    quests = "Quests you have finished.", fish = "Everything that came up on your fishing line.",
+    levels = "Levels since level 1.", played = "Time played on this character.",
+    perfect = "Times you rolled 100 out of 100.", falls = "Times the ground won.", ones = "Times you rolled 1 out of 100.",
+    drowned = "Times you ran out of breath.", deathZone = "Where you have died the most.", afk = "Time marked away from keyboard.",
+    deadTime = "Time spent dead or running back.", repairs = "Money paid to fix your gear.",
+    duelsWon = "Duels you have won.", duelsLost = "Duels you have lost.", groups = "Groups you have been part of.",
+    dungeons = "Times you walked into a dungeon.", raised = "Resurrections you accepted.", summoned = "Summons you accepted.",
+    lols = "Times you typed lol.", emotes = "Emotes you have used.", dances = "Times you danced.",
+    meals = "Times you sat down to eat.", drinks = "Times you sat down to drink.", potions = "Potions you have used.",
+    bandages = "Bandages you have used.", resting = "Time spent resting in inns and cities.",
+    spell = "The spell you cast the most.", longFlight = "Your longest single flight.", zone = "Where you spend the most time.",
+    herbs = "Herbs you have gathered.", ore = "Veins you have mined.", skins = "Hides you have skinned.",
+    crafted = "Things you have made.", cooked = "Food and drink you have made.", rollsWon = "Loot rolls you have won.",
+    greys = "Grey items you have sold.", greyGold = "Money made from grey items.", questMoney = "Money paid out by quests.",
+    vendorMoney = "Money paid out by vendors.", mailMoney = "Money that came out of the mailbox.",
+}
+
+local function Drawn(line)
+    return (line:gsub("{rt(%d)}", "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%1:0|t"))
+end
+
+-- where the all time number comes from, so nobody has to guess
+local function Source(row)
+    local key = row[1]
+    if addon.FromGame(key) then return "All time is the game's own total." end
+    if key == "played" then return "All time is the game's own time played." end
+    if key == "levels" then return "Worked out from your level." end
+    local since = addon.Since()
+    local from = (date and since and since > 0) and (" since " .. date("%b %d, %Y", since)) or ""
+    return "Counted by Brag Book" .. from .. "."
+end
+
+function addon.About(owner, row)
+    local tip = _G.GameTooltip
+    if not (tip and row) then return end
+    local key, how = row[1], row[3]
+    local function Read(now)
+        local words = addon.Value(key, how, now)
+        return how == "money" and Coins(words) or words
+    end
+    tip:SetOwner(owner, "ANCHOR_RIGHT")
+    tip:AddLine(row[2], ACCENT[1], ACCENT[2], ACCENT[3])
+    if ABOUT[key] then tip:AddLine(ABOUT[key], 0.75, 0.78, 0.85, true) end
+    tip:AddLine(" ")
+    tip:AddDoubleLine("All time", Read(false), 0.6, 0.63, 0.7, 1, 1, 1)
+    tip:AddDoubleLine("This login", Read(true), 0.6, 0.63, 0.7, 1, 1, 1)
+    tip:AddLine(Source(row), 0.6, 0.63, 0.7, true)
+    local line = addon.Sentence(row)
+    if line then
+        tip:AddLine(" ")
+        tip:AddLine("Bragged as: " .. Drawn(line), 1, 1, 1, true)
+    end
+    tip:AddLine(addon.Picked(key) and "Picked. Click to drop it." or "Click to brag about it.", ACCENT[1], ACCENT[2], ACCENT[3])
+    tip:Show()
+end
+
+local function Card(i)    local c = cards[i]
     if c then return c end
     c = CreateFrame("Button", nil, frame)
     c:SetSize(CARD_W, CARD_H)
@@ -177,7 +270,12 @@ local function Card(i)
     c.value = Words(c, 19, INK, true); c.value:SetPoint("TOPLEFT", 12, -32)
     c.name = Words(c, 10, FADED); c.name:SetPoint("TOPLEFT", 12, -58)
     c.name:SetWidth(CARD_W - 18); c.name:SetJustifyH("LEFT"); c.name:SetWordWrap(false)
-    c:SetScript("OnClick", function(self) addon.TogglePick(self.key); addon.Redraw() end)
+    c:SetScript("OnClick", function(self)
+        addon.TogglePick(self.key); addon.Redraw()
+        addon.About(self, self.row)
+    end)
+    c:SetScript("OnEnter", function(self) addon.About(self, self.row) end)
+    c:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     cards[i] = c
     return c
 end
@@ -230,11 +328,11 @@ local function Fill()
         local row = list[i]
         if row then
             local c = Card(i)
-            c.key = row[1]
+            c.key, c.row = row[1], row
             local words = addon.Shows(row[1], row[3])
             Face(c.value, (row[3] == "money" or #words > 9) and 14 or 19, true)
             c.value:SetText(words)
-            c.name:SetText(row[2])
+            c.name:SetText(SHORT[row[1]] or row[2])
             c.icon:SetTexture("Interface\\Icons\\" .. (ICONS[row[1]] or "INV_Misc_Book_09"))
             c.outline(addon.Picked(row[1]))
             c:Show()
@@ -252,6 +350,7 @@ local function Fill()
     local most = 3
     for _, c in ipairs(chapters) do most = math.max(most, #c.rows) end
     frame:SetSize(WIDTH, TOP + math.ceil(most / 3) * (CARD_H + GAP) + 52)
+    Rewrite()
 end
 addon.Redraw = Fill
 
@@ -297,7 +396,9 @@ local function Build()
         brags[i] = b
     end
 
+    -- redrawn each second, and on the very next frame after opening
     local since = 0
+    frame:SetScript("OnShow", function() since = 1 end)
     frame:SetScript("OnUpdate", function(_, elapsed)
         since = since + elapsed
         if since >= 1 then since = 0; Fill() end
@@ -314,8 +415,7 @@ function addon.Preview(owner, where)
     local lines = addon.Highlights()
     if #lines == 0 then tip:AddLine("Nothing to brag about yet.", 0.6, 0.63, 0.7) end
     for _, line in ipairs(lines) do
-        local drawn = line:gsub("{rt(%d)}", "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%1:0|t")
-        tip:AddLine(drawn, 1, 1, 1, true)
+        tip:AddLine(Drawn(line), 1, 1, 1, true)
     end
     tip:Show()
 end
