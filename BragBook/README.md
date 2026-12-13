@@ -11,3 +11,8 @@ Keeps count of your proudest and most embarrassing numbers in WoW Forever, and l
 Want the whole package? [Forever Lazy](https://www.curseforge.com/wow/addons/foreverlazy).
 
 License: GPL-3.0-or-later.
+
+## Something not working?
+
+Type `/brag debug` in chat. It prints your version and any errors from this addon since you logged in. Do the thing that goes wrong, then type it. Screenshot the lines and send them with your report.
+

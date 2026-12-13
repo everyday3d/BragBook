@@ -1,5 +1,12 @@
 # Brag Book changelog
 
+## 0.4.1
+
+Fully restart the game after updating (this version adds a new file).
+
+### New
+- **`/brag debug`:** prints your version and any errors from the addon since you logged in, ready to screenshot for a bug report.
+
 ## 0.4.0
 
 ### New
