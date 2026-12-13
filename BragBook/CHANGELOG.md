@@ -1,5 +1,10 @@
 # Brag Book changelog
 
+## 0.4.0
+
+### New
+- An "Old style window" tick in the options brings back the window with the chapter names down the left. Hovering a row there shows the same details as a card.
+
 ## 0.3.1
 
 ### Fixed

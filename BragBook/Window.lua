@@ -352,7 +352,8 @@ local function Fill()
     frame:SetSize(WIDTH, TOP + math.ceil(most / 3) * (CARD_H + GAP) + 52)
     Rewrite()
 end
-addon.Redraw = Fill
+function addon.OldStyle() return BragBookDB ~= nil and BragBookDB.oldStyle == true end
+function addon.Redraw() if addon.OldStyle() then ns.old.Fill() else Fill() end end
 
 local function Build()
     frame = CreateFrame("Frame", "BragBook_Window", UIParent)
@@ -421,9 +422,20 @@ function addon.Preview(owner, where)
 end
 
 function addon.Toggle()
+    if addon.OldStyle() then ns.old.Toggle() return end
     if not frame then Build() end
     if frame:IsShown() then frame:Hide() else Fill(); frame:Show() end
 end
+-- swap the look; whichever window was open stays open, in the new one
+function addon.SetOldStyle(on)
+    local open = (frame ~= nil and frame:IsShown()) or ns.old.Shown()
+    if frame then frame:Hide() end
+    ns.old.Hide()
+    if not BragBookDB then addon.InitDB() end
+    BragBookDB.oldStyle = on and true or false
+    if open then addon.Toggle() end
+end
+
 -- the page under the game's own Options, AddOns: a tick for every row, two to a line
 local panel = CreateFrame("Frame", "BragBook_Options", UIParent)
 panel.name = "Brag Book"
@@ -440,6 +452,13 @@ panel:SetScript("OnShow", function()
     b:SetSize(220, 22)
     b:SetText("Open my Brag Book")
     b:SetScript("OnClick", function() addon.Toggle() end)
+
+    local old = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    old:SetPoint("TOPLEFT", 252, -74)
+    old:SetSize(22, 22)
+    Text(panel, "GameFontHighlightSmall", 278, -79, "Old style window")
+    old:SetChecked(addon.OldStyle())
+    old:SetScript("OnClick", function(self) addon.SetOldStyle(self:GetChecked() and true or false) end)
 
     local list = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
     list:SetPoint("TOPLEFT", 8, -104)
