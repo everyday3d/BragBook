@@ -1,6 +1,6 @@
 # Brag Book
 
-Keeps count of your proudest and most embarrassing numbers in WoW Forever, and lets you brag about the ones you pick.
+Keeps count of your proudest and most embarrassing numbers in WoW Forever, and lets you brag about the ones you pick, announced like a town crier with 20 jokes for every stat.
 
 | Command | What it does |
 |---|---|

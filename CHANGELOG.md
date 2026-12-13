@@ -1,5 +1,15 @@
 # Brag Book changelog
 
+## 0.5.0
+
+Fully restart the game after updating (this version adds new files).
+
+### New
+- **Brags are now announcements**, with a town crier opening and a parting line.
+- **20 jokes for every stat**, about 1,260 in all.
+- **20 openers and 20 closers.**
+- Each brag moves on to the next set of jokes, and Brag Book remembers where it got to between logins.
+
 ## 0.4.1
 
 Fully restart the game after updating (this version adds a new file).

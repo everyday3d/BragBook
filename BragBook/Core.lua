@@ -197,33 +197,163 @@ function addon.TogglePick(key)
     return true
 end
 
--- how each number is said out loud; {s} is dropped when there is only one
+-- how each number is announced; {s} is dropped when there is only one. No "he" or "she": it has to fit anyone
 local PHRASES = {
-    kills = "I've landed %s killing blow{s}.", critters = "I've murdered %s critter{s}.", deaths = "I've died %s time{s}.",
-    life = "I once stayed alive for %s.", bestDamage = "I did %s damage in one fight.", bestDps = "I've hit %s damage a second.",
-    bestHealing = "I healed %s in one fight.", damage = "I've dealt %s damage.", healing = "I've healed %s.",
-    interrupts = "I've shut %s cast{s} right up.",
-    foot = "I've walked and run %s.", ridden = "I've ridden %s.", swum = "I swam %s.", flights = "I've taken %s flight{s}.",
-    airtime = "I've spent %s in the air.", jumps = "I've jumped %s time{s}.", hearths = "I've hearthed home %s time{s}.",
-    earned = "I've earned %s.", spent = "I've blown %s.", richest = "At my richest I had %s.", bestPay = "My best payday was %s.",
-    rares = "I've looted %s blue{s}.", epics = "I've looted %s purple{s}.",
-    quests = "I've handed in %s quest{s}.", fish = "I've reeled in %s catch{es}.", levels = "I've gained %s level{s}.",
-    played = "I've played for %s.",
-    perfect = "Perfect 100s I've rolled: %s.", falls = "I've fallen to my death %s time{s}.",
-    ones = "I've rolled a 1 %s time{s}.", drowned = "I've drowned %s time{s}.", deathZone = "My favourite place to die is %s.",
-    afk = "I've been AFK for %s.", deadTime = "I've spent %s being dead.", repairs = "I've paid %s in repairs.",
-    duelsWon = "I've won %s duel{s}.", duelsLost = "I've lost %s duel{s}.", groups = "I've joined %s group{s}.",
-    dungeons = "I've walked into %s dungeon{s}.", raised = "I've been raised from the dead %s time{s}.",
-    summoned = "I've been summoned %s time{s}.", lols = "I've said lol %s time{s}.", emotes = "I've emoted %s time{s}.",
-    dances = "I've danced %s time{s}.",
-    meals = "I've eaten %s meal{s}.", drinks = "I've sat down for %s drink{s}.", potions = "I've chugged %s potion{s}.",
-    bandages = "I've used %s bandage{s}.", resting = "I've lounged in inns and cities for %s.",
-    spell = "My favourite button is %s.", longFlight = "My longest flight took %s.", zone = "I practically live in %s.",
-    herbs = "I've picked %s herb{s}.", ore = "I've mined %s vein{s}.", skins = "I've skinned %s hide{s}.",
-    crafted = "I've crafted %s thing{s}.", cooked = "I've cooked up %s snack{s}.", rollsWon = "I've won %s loot roll{s}.",
-    greys = "I've sold %s piece{s} of grey junk.", greyGold = "Grey junk has made me %s.",
-    questMoney = "Quests have paid me %s.", vendorMoney = "Vendors have paid me %s.", mailMoney = "The mail has brought me %s.",
+    kills = "%s killing blow{s} landed. Next of kin would like a word.",
+    critters = "%s critter{s} murdered. Squirrels everywhere are in hiding.",
+    deaths = "%s death{s}. The Spirit Healer now asks for 'the usual?'",
+    life = "Once survived a whole %s. Scholars are still baffled.",
+    bestDamage = "%s damage in one fight. Somebody's mother has complained.",
+    bestDps = "%s damage a second. Please stand well back.",
+    bestHealing = "%s healed in one fight. Somebody kept standing in the fire.",
+    damage = "%s damage dealt. Most of it on purpose.",
+    healing = "%s healed. You're welcome, you ungrateful lot.",
+    interrupts = "%s cast{s} shut right up. Rude, and proud of it.",
+    foot = "%s on foot. The boots have filed a complaint.",
+    ridden = "%s ridden. The mount wants a union.",
+    swum = "%s swum, mostly looking for the way out.",
+    flights = "%s flight{s} taken. Still no peanuts.",
+    airtime = "%s in the air, clinging to a very tired bird.",
+    jumps = "%s jump{s}. Reason: none whatsoever.",
+    hearths = "%s trip{s} home by hearthstone. Misses the bed.",
+    earned = "%s earned. Form an orderly queue to borrow some.",
+    spent = "%s blown. No regrets. Some regrets.",
+    richest = "Once held %s at the same time. Witnesses wept.",
+    bestPay = "Best payday: %s. Spent it immediately.",
+    rares = "%s blue{s} looted. Fancy.",
+    epics = "%s purple{s} looted. Autographs at the mailbox.",
+    quests = "%s quest{s} handed in, without reading a single one.",
+    fish = "%s catch{es} reeled in. The smell follows.",
+    levels = "%s level{s} gained. Grass remains untouched.",
+    played = "%s played. Send snacks and sunlight.",
+    perfect = "Perfect 100s rolled: %s. The dice are being investigated.",
+    falls = "%s fatal fall{s}. Gravity remains undefeated.",
+    ones = "%s roll{s} of exactly 1. A true talent.",
+    drowned = "Drowned %s time{s}. Breathing is apparently optional.",
+    deathZone = "Favourite place to die: %s. Five stars, would perish again.",
+    afk = "%s AFK. Probably a sandwich.",
+    deadTime = "%s spent dead. It's very restful, apparently.",
+    repairs = "%s paid in repairs. The blacksmith bought a boat.",
+    duelsWon = "%s duel{s} won. The losers claim lag.",
+    duelsLost = "%s duel{s} lost. Definitely lag.",
+    groups = "%s group{s} joined. Some even said hello.",
+    dungeons = "%s dungeon{s} entered. Not all were escaped with dignity.",
+    raised = "Raised from the dead %s time{s}. Basically a zombie.",
+    summoned = "Summoned %s time{s}. Walking is for peasants.",
+    lols = "Said lol %s time{s}. Actually laughed: unconfirmed.",
+    emotes = "%s emote{s}. Such drama.",
+    dances = "%s dance{s}. Nobody asked for a single one.",
+    meals = "%s meal{s} eaten, sitting on the floor like an animal.",
+    drinks = "%s drink{s} sat down for. Hydration champion.",
+    potions = "%s potion{s} chugged. Ingredients unknown.",
+    bandages = "%s bandage{s} used. Basically a doctor.",
+    resting = "%s lounging in inns and cities. Elite loitering.",
+    spell = "Favourite button: %s. The others feel left out.",
+    longFlight = "Longest flight: %s. No movie was shown.",
+    zone = "Practically lives in %s. The neighbours have noticed.",
+    herbs = "%s herb{s} picked. For medicinal reasons.",
+    ore = "%s vein{s} mined. Somebody else was walking to that one.",
+    skins = "%s hide{s} skinned. Do not ask.",
+    crafted = "%s thing{s} crafted. Quality not guaranteed.",
+    cooked = "%s snack{s} cooked. No survivors reported yet.",
+    rollsWon = "%s loot roll{s} won. The group is still upset.",
+    greys = "%s piece{s} of grey junk sold. A business mogul.",
+    greyGold = "%s made from grey junk. Trash tycoon.",
+    questMoney = "Quests have paid out %s. Still calls it volunteering.",
+    vendorMoney = "Vendors have paid out %s for things found on corpses.",
+    mailMoney = "The mail has delivered %s. No questions, please.",
 }
+-- two more ways to say each one, so a brag is not the same joke every time
+local MORE = {
+    kills = { "%s killing blow{s}. Stole most of them at the last second.", "%s foe{s} finished off. The healer did all the work." },
+    critters = { "%s critter{s} slain. A true hero of the meadow.", "%s critter{s} down. The bunnies have put up wanted posters." },
+    deaths = { "%s death{s}. Owns a loyalty card at the graveyard.", "Died %s time{s}. All part of the plan. What plan? Shh." },
+    life = { "Longest life: %s. A personal miracle.", "Stayed alive for %s. Mostly by hiding." },
+    bestDamage = { "%s damage in one fight. The target was level 1.", "%s damage in one fight. Calm down, it's only a boar." },
+    bestDps = { "%s damage a second. Threat? Never heard of it.", "%s damage a second, with eyes closed." },
+    bestHealing = { "%s healed in one fight. Nobody said thank you.", "%s healed in one fight. The warlock kept tapping." },
+    damage = { "%s total damage. The furniture was not spared.", "%s damage dealt. Violence was, in fact, the answer." },
+    healing = { "%s healed. Running a free clinic, apparently.", "%s healed. Out of mana and out of patience." },
+    interrupts = { "%s cast{s} stopped mid-sentence. How rude.", "%s interrupt{s}. Also does this in real conversations." },
+    foot = { "%s on foot. Could have taken a flight.", "%s travelled on foot, a good chunk of it the wrong way." },
+    ridden = { "%s in the saddle. Walking funny now.", "%s ridden. Never once washed the mount." },
+    swum = { "%s swum. Still smells of murloc.", "%s of swimming, fully dressed in plate." },
+    flights = { "%s flight{s}. Screamed on every one.", "%s flight{s}. The gryphon asks for a lighter passenger." },
+    airtime = { "%s airborne. Basically a pilot now.", "%s of flying, mostly spent making tea." },
+    jumps = { "%s jump{s}. The knees have resigned.", "%s jump{s}. Still can't get over that fence." },
+    hearths = { "Hearthed %s time{s}. Homesick is an understatement.", "%s hearthstone escape{s}. A brave retreat." },
+    earned = { "%s earned. Still won't pay for a mount upgrade.", "%s earned, honestly. Mostly honestly." },
+    spent = { "%s spent. The vendors send birthday cards.", "%s gone. It was a very nice hat." },
+    richest = { "Peak wealth: %s. Briefly royalty.", "Had %s once. Tells everyone, constantly." },
+    bestPay = { "Biggest payday: %s. Don't ask where it came from.", "%s in one go. The auction house is investigating." },
+    rares = { "%s blue{s} looted. Vendored the lot.", "%s blue{s} looted. Somebody else needed those." },
+    epics = { "%s purple{s}. Stands by the mailbox to show them off.", "%s purple{s}. Gear score has gone to the head." },
+    quests = { "%s quest{s} done. Still just an errand runner.", "%s quest{s}. Has delivered more mail than the postman." },
+    fish = { "%s catch{es}. Catch of the day, every day, sadly.", "%s catch{es}. One of them was a boot." },
+    levels = { "%s level{s} gained. Still stands in fire.", "%s level{s} up. Mum is so proud. Probably." },
+    played = { "%s played. The chair has moulded to shape.", "%s played. 'One more quest' was a lie." },
+    perfect = { "Rolls of 100: %s. Spent all the luck on a grey.", "Perfect rolls: %s. Accusations are flying." },
+    falls = { "%s fall{s} to certain death. That shortcut was not short.", "%s fall{s}. Believed in flying. Was wrong." },
+    ones = { "Rolled a 1 %s time{s}. Even the dice feel bad.", "%s roll{s} of 1. Please nobody stand nearby." },
+    drowned = { "%s drowning{s}. The murlocs sold tickets.", "Drowned %s time{s}. Forgot about the little blue bar." },
+    deathZone = { "Dies mostly in %s. Has a parking space there.", "%s: come for the scenery, stay because of the corpse run." },
+    afk = { "%s AFK. The character has started a new life.", "%s away. 'Back in one minute', they said." },
+    deadTime = { "%s as a ghost. Very peaceful. Great view.", "%s dead. Longer than some relationships." },
+    repairs = { "%s in repairs. The armour is mostly patches now.", "%s on repairs. Stop face-tanking the floor." },
+    duelsWon = { "%s duel{s} won, all against lower levels.", "%s win{s} outside the city gates. Such glory." },
+    duelsLost = { "%s duel{s} lost. 'Was not even trying.'", "%s duel{s} lost. Keyboard unplugged, obviously." },
+    groups = { "%s group{s} joined. Left some before the wipe.", "%s group{s}. 'Can you summon?' every single time." },
+    dungeons = { "%s dungeon{s}. Pulled something extra in each.", "%s dungeon run{s}. Need-rolled on everything." },
+    raised = { "%s resurrection{s}. Priests have started charging.", "Brought back %s time{s}. The afterlife keeps sending returns." },
+    summoned = { "%s summon{s}. Has never found a meeting stone.", "Summoned %s time{s}, like a very lazy demon." },
+    lols = { "%s lol{s}, delivered with a completely straight face.", "Typed lol %s time{s}. Comedy is alive." },
+    emotes = { "%s emote{s}. Should be on the stage.", "%s emote{s}. Mostly pointing and laughing." },
+    dances = { "%s dance{s}, on mailboxes, naturally.", "%s dance{s}. Has exactly one move." },
+    meals = { "%s meal{s}. Mostly conjured bread.", "%s meal{s} eaten mid-dungeon while everyone waited." },
+    drinks = { "%s drink{s}. 'Mana break' is a lifestyle.", "%s drink{s} while the tank ran ahead anyway." },
+    potions = { "%s potion{s}. Glows faintly in the dark.", "%s potion{s}, all saved too long and drunk too late." },
+    bandages = { "%s bandage{s}. Holding together with linen.", "%s bandage{s}, each one interrupted at least once." },
+    resting = { "%s resting in town. Professional bench warmer.", "%s in inns. The innkeeper wants rent." },
+    spell = { "Presses %s like it owes money.", "Has one button, and it is %s." },
+    longFlight = { "A %s flight, and not one snack.", "Longest flight: %s. Aged visibly." },
+    zone = { "%s is home now. Forwarding the mail there.", "Spends all day in %s. Claims to be leaving soon." },
+    herbs = { "%s herb{s}. The bags smell like a salad.", "%s herb{s} snatched from under other people." },
+    ore = { "%s vein{s}. Covered in dust and very pleased.", "%s vein{s}. Ninja miner at large." },
+    skins = { "%s hide{s}. The wildlife has concerns.", "%s hide{s}. Smells exactly how you'd think." },
+    crafted = { "%s thing{s} made. Some of them even work.", "%s creation{s}. All listed at triple the price." },
+    cooked = { "%s dish{es}. Chef of the year, self awarded.", "%s snack{s} cooked over an open fire indoors." },
+    rollsWon = { "%s roll{s} won. 'Sorry, misclicked.'", "%s loot roll{s} won. Friendships lost: several." },
+    greys = { "%s grey{s} sold. Vendor of the month.", "%s piece{s} of junk hauled across the world." },
+    greyGold = { "%s from junk. One orc's trash.", "%s earned selling broken teeth. A real career." },
+    questMoney = { "%s in quest pay. Below minimum wage.", "Quest givers have coughed up %s. Cheapskates." },
+    vendorMoney = { "%s from vendors, who have seen things.", "%s from selling pocket lint and wolf paws." },
+    mailMoney = { "%s by mail. Definitely not a scam.", "The mailbox has coughed up %s. Favourite box in town." },
+}
+-- the town crier: each brag takes the next pair, so the same opening is not shouted twice running
+local OPENERS = {
+    "HEAR YE, HEAR YE! News of the mighty %s:",
+    "ATTENTION, AZEROTH! An announcement about %s:",
+    "BREAKING NEWS! %s has done some things:",
+    "Ladies, gentlemen and murlocs... presenting %s:",
+    "STOP EVERYTHING. %s would like to be admired:",
+    "The town crier, paid in cheese, reports that %s:",
+    "URGENT RAID WARNING! %s is feeling impressive:",
+    "From the people who brought you standing in fire, it's %s:",
+}
+local CLOSERS = { "Beat that.", "No autographs, please.", "Applause is mandatory.", "This has been a public service.",
+    "Statues may be built at your convenience.", "Questions? Too bad.", "Tips accepted in gold.", "Back to standing in fire." }
+local turn = 1
+-- Jokes.lua holds one joke a line
+local JOKES = {}
+for key, block in pairs(ns.jokes) do
+    if type(block) == "string" then
+        JOKES[key] = {}
+        for line in block:gmatch("[^\r\n]+") do JOKES[key][#JOKES[key] + 1] = line end
+    end
+end
+for _, line in ipairs(ns.jokes.openers) do OPENERS[#OPENERS + 1] = line end
+for _, line in ipairs(ns.jokes.closers) do CLOSERS[#CLOSERS + 1] = line end
+addon.jokes = { first = PHRASES, more = MORE, extra = JOKES, openers = OPENERS, closers = CLOSERS }
 -- the raid icon a brag starts with, where one suits it. The game draws {rt1} to {rt8} in chat in any language
 local STAR, COIN, GEM, CROSS, SKULL = "{rt1}", "{rt2}", "{rt3}", "{rt7}", "{rt8}"
 local ICONS = {
@@ -245,6 +375,8 @@ local function Sentence(row)
     local value = addon.Value(key, how)
     if value == "-" then return nil end
     local words = PHRASES[key] or (row[2] .. ": %s.")
+    local pick = turn - 1       -- 0 to 19: Jokes2.lua too; two ways here and in MORE, nine more in Jokes.lua
+    if pick > 0 and MORE[key] then words = MORE[key][pick] or JOKES[key][pick - #MORE[key]] or words end
     local one = how ~= "text" and addon.Get(key) == 1
     words = words:gsub("{(%a+)}", function(ending) return one and "" or ending end)
     words = words:gsub("%%s", function() return value end)
@@ -256,6 +388,7 @@ function addon.Since() return Mine().since end
 
 -- the lines worth saying out loud: what I picked, or a handful when I have picked nothing
 function addon.Highlights()
+    if db and db.turn then turn = db.turn end
     local byKey, chosen, any = {}, {}, false
     for _, page in ipairs(addon.PAGES) do
         for _, row in ipairs(page[2]) do
@@ -273,9 +406,10 @@ function addon.Highlights()
         end
     end
     if #chosen == 0 then return {} end
-    chosen[#chosen + 1] = "Beat that."
+    chosen[#chosen + 1] = CLOSERS[(turn - 1) % #CLOSERS + 1]
     -- as few chat messages as they fit in
-    local lines, line = {}, "My Brag Book:"
+    local name = UnitName and UnitName("player") or "this hero"
+    local lines, line = {}, (OPENERS[(turn - 1) % #OPENERS + 1]:gsub("%%s", function() return name end))
     for _, part in ipairs(chosen) do
         if #line + #part + 1 > 240 then lines[#lines + 1] = line; line = part
         else line = line .. " " .. part end
@@ -293,6 +427,8 @@ function addon.Brag(where)
         if C_ChatInfo and C_ChatInfo.SendChatMessage then C_ChatInfo.SendChatMessage(line, channel)
         elseif SendChatMessage then SendChatMessage(line, channel) end
     end
+    turn = turn % 20 + 1
+    if db then db.turn = turn end       -- carry on where I left off, not at the first joke every login
 end
 
 --------------------------------------------------------------------------------
