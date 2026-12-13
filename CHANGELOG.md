@@ -1,5 +1,15 @@
 # Brag Book changelog
 
+## 0.3.0
+
+### Changed
+- A new card window: your headline number up top, chapters as tabs, and every number on its own card with a game icon.
+- A cleaner, modern font.
+- Brag to say, party or guild from three buttons along the bottom.
+
+### New
+- Your name and level at the top of the window.
+
 ## 0.2.0
 
 ### Changed
