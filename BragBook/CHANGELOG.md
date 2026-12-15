@@ -1,5 +1,12 @@
 # Brag Book changelog
 
+## 0.6.1
+
+Fully restart the game after updating.
+
+### New
+- After an update, what changed is shown in chat, once.
+
 ## 0.6.0
 
 ### New
