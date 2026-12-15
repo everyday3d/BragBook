@@ -4,6 +4,8 @@
 
 Keeps count of your proudest and most embarrassing numbers in WoW Forever, and lets you brag about the ones you pick, announced like a town crier with 20 jokes for every stat.
 
+It counts fights, travel, deaths, duels and habits, where your gold comes from and where it goes, and your in-game oopses. The window opens on a front page with a brag of the moment and your trophies, and you can switch to the Cards or List style in the options. Click the book on your minimap to open it.
+
 | Command | What it does |
 |---|---|
 | `/brag` | open the book |

@@ -99,6 +99,15 @@ function addon.Add(key, n)
     session[key] = (session[key] or 0) + n
 end
 
+-- what was counted in the wrong place goes to the right one
+function addon.Move(from, to, n)
+    local m = Mine()
+    n = math.min(n, m[from] or 0)
+    if n <= 0 then return end
+    m[from], session[from] = m[from] - n, math.max(0, (session[from] or 0) - n)
+    addon.Add(to, n)
+end
+
 -- true when it beats the book
 function addon.Best(key, value)
     if not value or value <= 0 then return false end
@@ -351,6 +360,11 @@ for key, block in pairs(ns.jokes) do
         for line in block:gmatch("[^\r\n]+") do JOKES[key][#JOKES[key] + 1] = line end
     end
 end
+for key, block in pairs(ns.jokes.coin) do
+    local lines = {}
+    for line in block:gmatch("[^\r\n]+") do lines[#lines + 1] = line end
+    PHRASES[key], MORE[key], JOKES[key] = table.remove(lines, 1), {}, lines
+end
 for _, line in ipairs(ns.jokes.openers) do OPENERS[#OPENERS + 1] = line end
 for _, line in ipairs(ns.jokes.closers) do CLOSERS[#CLOSERS + 1] = line end
 addon.jokes = { first = PHRASES, more = MORE, extra = JOKES, openers = OPENERS, closers = CLOSERS }
@@ -362,6 +376,8 @@ local ICONS = {
     perfect = STAR, duelsWon = STAR, life = STAR,
     earned = COIN, spent = COIN, richest = COIN, bestPay = COIN, repairs = COIN, greyGold = COIN,
     questMoney = COIN, vendorMoney = COIN, mailMoney = COIN,
+    lootMoney = COIN, tradeMoney = COIN, otherMoney = COIN, moneyMaker = COIN,
+    shopping = COIN, training = COIN, flightFare = COIN, auctionSpent = COIN, mailSpent = COIN, tradeSpent = COIN, otherSpent = COIN, moneyPit = COIN, bestSale = COIN, bestBuy = COIN, bestRepair = COIN,
     rares = GEM, epics = GEM,
 }
 -- with nothing picked, the first few of these that have anything to say
@@ -418,15 +434,26 @@ function addon.Highlights()
     return lines
 end
 local CHANNELS = { say = "SAY", party = "PARTY", raid = "RAID", guild = "GUILD" }
+-- one line on its own, for the brag on the front page
+function addon.SendLine(line, where)
+    local channel = CHANNELS[where or ""]
+    if not (channel and line) then return end
+    addon.bragging = true
+    if C_ChatInfo and C_ChatInfo.SendChatMessage then C_ChatInfo.SendChatMessage(line, channel)
+    elseif SendChatMessage then SendChatMessage(line, channel) end
+    addon.bragging = false
+end
 function addon.Brag(where)
     local channel = CHANNELS[where or ""]
     if not channel then return end
     local lines = addon.Highlights()
     if #lines == 0 then addon.Print("Nothing to brag about yet. Go and do something."); return end
+    addon.bragging = true
     for _, line in ipairs(lines) do
         if C_ChatInfo and C_ChatInfo.SendChatMessage then C_ChatInfo.SendChatMessage(line, channel)
         elseif SendChatMessage then SendChatMessage(line, channel) end
     end
+    addon.bragging = false
     turn = turn % 20 + 1
     if db then db.turn = turn end       -- carry on where I left off, not at the first joke every login
 end

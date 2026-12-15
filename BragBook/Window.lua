@@ -1,5 +1,5 @@
--- The book: a dark window with one big headline number, chapters as pills, and a card for each number. Click a
--- card to brag about it.
+-- The book: a dark window that opens on a front page (a brag of the moment, three trophies, a tile for each
+-- chapter). A chapter shows a card for each number. Click a card to brag about it.
 local ADDON, ns = ...
 local addon = ns.addon
 
@@ -23,12 +23,23 @@ local ICONS = {
     earned = "INV_Misc_Coin_01", spent = "INV_Misc_Coin_05", richest = "INV_Misc_Coin_02", bestPay = "INV_Misc_Bag_10",
     rares = "INV_Misc_Gem_Sapphire_02", epics = "INV_Misc_Gem_Amethyst_02",
     quests = "INV_Misc_Note_01", fish = "INV_Misc_Fish_02", levels = "Spell_ChargePositive", played = "INV_Misc_PocketWatch_02",
+    lootMoney = "INV_Misc_Bag_09", questMoney = "INV_Misc_Note_02", vendorMoney = "INV_Misc_Coin_03", greyGold = "INV_Misc_Bone_01",
+    mailMoney = "INV_Letter_02", tradeMoney = "INV_Misc_Coin_04", otherMoney = "INV_Box_01", moneyMaker = "INV_Misc_Coin_06",
+    shopping = "INV_Misc_Bag_08", repairs = "Trade_BlackSmithing", training = "INV_Misc_Book_11", flightFare = "INV_Feather_01",
+    auctionSpent = "INV_Hammer_15", mailSpent = "INV_Letter_15", tradeSpent = "INV_Misc_Bag_07", otherSpent = "INV_Misc_QuestionMark",
+    moneyPit = "INV_Misc_Coin_17",
+    auctionsSold = "INV_Hammer_16", bestSale = "INV_Misc_Bag_11", bestBuy = "INV_Misc_Bag_12", bestRepair = "Trade_BlackSmithing",
+    outOfRange = "Ability_Marksmanship", facing = "Ability_Rogue_Feint", noPower = "INV_Potion_76", bagsFull = "INV_Misc_Bag_08",
+    helpless = "Spell_Frost_Stun", bosses = "INV_Misc_Head_Dragon_01", wipes = "Spell_Shadow_DeathScream", notReady = "INV_Misc_QuestionMark",
+    ooms = "INV_Drink_10", brbs = "INV_Misc_PocketWatch_03", gzs = "INV_Misc_Horn_01", whispersOut = "INV_Letter_04", whispersIn = "INV_Letter_06",
+    longSession = "INV_Misc_Candle_01", mounts = "Ability_Mount_Kodo_01", petDeaths = "Ability_Hunter_BeastSoothe", broken = "INV_Sword_10",
+    destroyed = "Spell_Shadow_SacrificialShield", shots = "INV_Misc_Spyglass_02",
     perfect = "INV_Misc_Dice_01", falls = "Spell_Magic_FeatherFall", duelsWon = "INV_BannerPVP_02",
     meals = "INV_Misc_Food_14", drinks = "INV_Drink_07", potions = "INV_Potion_51",
 }
 
-local frame, who, account, hero, heroWords, chosen
-local tabs, cards, switches, brags = {}, {}, {}, {}
+local frame, who, account, chosen, featured
+local cards, switches, brags = {}, {}, {}
 local lettering = {}          -- every string in my own font
 local today = false          -- showing this login rather than all time
 
@@ -147,7 +158,7 @@ end
 -- in the window money wears real coins; chat cannot send pictures, so brags keep the letters
 local COINS = { g = "Gold", s = "Silver", c = "Copper" }
 -- names too long for a card
-local SHORT = { bestDps = "Best per second", mailMoney = "Gold from mail" }
+local SHORT = { bestDps = "Best per second", mailMoney = "Gold from mail", auctionSpent = "Spent at auction" }
 
 local function Coins(words)
     return (words:gsub("(%d)([gsc])", function(digit, coin)
@@ -171,18 +182,6 @@ local function Chapters()
     return out
 end
 
--- the headline: the first number I picked to brag about, else my killing blows
-local function Headline()
-    local first
-    for _, page in ipairs(addon.PAGES) do
-        for _, row in ipairs(page[2]) do
-            if addon.Picked(row[1]) then return row end
-            if row[1] == "kills" then first = row end
-        end
-    end
-    return first
-end
-
 -- what each number is, for the card under the mouse
 local ABOUT = {
     kills = "Enemies you finished off.", critters = "Harmless little animals you killed.", deaths = "Every time you hit the floor.",
@@ -201,6 +200,21 @@ local ABOUT = {
     perfect = "Times you rolled 100 out of 100.", falls = "Times the ground won.", ones = "Times you rolled 1 out of 100.",
     drowned = "Times you ran out of breath.", deathZone = "Where you have died the most.", afk = "Time marked away from keyboard.",
     deadTime = "Time spent dead or running back.", repairs = "Money paid to fix your gear.",
+    lootMoney = "Coin looted, your share of the group's too.", tradeMoney = "Money other players handed you.",
+    otherMoney = "Money that arrived some other way.", moneyMaker = "Where most of your gold has come from.",
+    shopping = "Money paid to vendors for goods.", training = "Money paid to trainers.", flightFare = "Fares paid to flight masters.",
+    auctionSpent = "Bids, buyouts and deposits at the auction house.", mailSpent = "Money and postage sent through the mail.",
+    tradeSpent = "Money handed to other players in a trade.", otherSpent = "Money that left some other way.",
+    moneyPit = "Where most of your gold has gone.",
+    auctionsSold = "Auctions of yours that found a buyer.", bestSale = "Your highest sale, read as you collect it from the mail.",
+    bestBuy = "The most paid in one go at a vendor or auction house.", bestRepair = "Your dearest single repair.",
+    outOfRange = "Times the game told you it was too far.", facing = "Times you faced the wrong way.",
+    noPower = "Times you lacked the mana, rage or energy.", bagsFull = "Times there was no room.",
+    helpless = "Things you tried while dead or stunned.", bosses = "Boss fights won.", wipes = "Boss fights lost.",
+    notReady = "Ready checks you answered no.", ooms = "Times you typed oom.", brbs = "Times you typed brb.",
+    gzs = "Times you typed gz or grats.", whispersOut = "Whispers you sent.", whispersIn = "Whispers sent to you.",
+    longSession = "Your longest stay, login to logout.", mounts = "Times you got on your mount.", petDeaths = "Times your pet died.",
+    broken = "Gear that wore down to nothing.", destroyed = "Items you deleted.", shots = "Screenshots you have taken.",
     duelsWon = "Duels you have won.", duelsLost = "Duels you have lost.", groups = "Groups you have been part of.",
     dungeons = "Times you walked into a dungeon.", raised = "Resurrections you accepted.", summoned = "Summons you accepted.",
     lols = "Times you typed lol.", emotes = "Emotes you have used.", dances = "Times you danced.",
@@ -217,9 +231,17 @@ local function Drawn(line)
     return (line:gsub("{rt(%d)}", "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%1:0|t"))
 end
 
+-- the numbers that only start with 0.6.0, so they do not claim to go back to the day of install
+local NEWER = { lootMoney = true, tradeMoney = true, otherMoney = true, moneyMaker = true, shopping = true, training = true,
+    flightFare = true, auctionSpent = true, mailSpent = true, tradeSpent = true, otherSpent = true, moneyPit = true }
+for _, key in ipairs({ "auctionsSold", "bestSale", "bestBuy", "bestRepair", "outOfRange", "facing", "noPower", "bagsFull",
+    "helpless", "bosses", "wipes", "notReady", "ooms", "brbs", "gzs", "whispersOut", "whispersIn", "longSession", "mounts",
+    "petDeaths", "broken", "destroyed", "shots" }) do NEWER[key] = true end
+
 -- where the all time number comes from, so nobody has to guess
 local function Source(row)
     local key = row[1]
+    if NEWER[key] then return "Counted by Brag Book since version 0.6.0." end
     if addon.FromGame(key) then return "All time is the game's own total." end
     if key == "played" then return "All time is the game's own time played." end
     if key == "levels" then return "Worked out from your level." end
@@ -252,6 +274,286 @@ function addon.About(owner, row)
     tip:Show()
 end
 
+-- a card: one number, its picture and its name. Clicking it picks it to brag about
+local function Card(list, i, width)
+    local c = list[i]
+    if c then return c end
+    c = CreateFrame("Button", nil, frame)
+    c:SetSize(width, CARD_H)
+    Round(c, 12, CARD)
+    c.outline = Outline(c, 12)
+    local glow = c:CreateTexture(nil, "HIGHLIGHT")
+    glow:SetColorTexture(1, 1, 1, 0.04)
+    glow:SetPoint("TOPLEFT", 4, -4); glow:SetPoint("BOTTOMRIGHT", -4, 4)
+    c.icon = c:CreateTexture(nil, "ARTWORK")
+    c.icon:SetSize(18, 18)
+    c.icon:SetPoint("TOPLEFT", 12, -10)
+    c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)          -- without the game's square frame
+    c.value = Words(c, 19, INK, true); c.value:SetPoint("TOPLEFT", 12, -32)
+    c.name = Words(c, 10, FADED); c.name:SetPoint("TOPLEFT", 12, -58)
+    c.name:SetWidth(width - 18); c.name:SetJustifyH("LEFT"); c.name:SetWordWrap(false)
+    c:SetScript("OnClick", function(self)
+        addon.TogglePick(self.key); addon.Redraw()
+        addon.About(self, self.row)
+    end)
+    c:SetScript("OnEnter", function(self) addon.About(self, self.row) end)
+    c:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    list[i] = c
+    return c
+end
+
+local function Show(c, row, x, y)
+    c.key, c.row = row[1], row
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", x, y)
+    local words = addon.Shows(row[1], row[3])
+    Face(c.value, (row[3] == "money" or #words > 9) and 14 or 19, true)
+    c.value:SetText(words)
+    c.name:SetText(SHORT[row[1]] or row[2])
+    c.icon:SetTexture("Interface\\Icons\\" .. (ICONS[row[1]] or "INV_Misc_Book_09"))
+    c.outline(addon.Picked(row[1]))
+    c:Show()
+end
+
+-- the three trophies on the front page: what I picked, then the usual favourites
+local FAVOURITES = { "kills", "richest", "bosses", "deaths", "quests", "foot", "jumps" }
+local function Trophies()
+    local out, had, byKey = {}, {}, {}
+    local function Take(row)
+        if row and #out < 3 and not had[row[1]] and addon.Shown(row) then had[row[1]] = true; out[#out + 1] = row end
+    end
+    for _, page in ipairs(addon.PAGES) do
+        for _, row in ipairs(page[2]) do
+            byKey[row[1]] = row
+            if addon.Picked(row[1]) then Take(row) end
+        end
+    end
+    for _, key in ipairs(FAVOURITES) do Take(byKey[key]) end
+    return out
+end
+
+-- the brag of the moment: any number that has something to say. It stays put until another is asked for
+local function Feature(another)
+    local all = {}
+    for _, page in ipairs(addon.PAGES) do
+        for _, row in ipairs(page[2]) do
+            if addon.Shown(row) and addon.Sentence(row) then all[#all + 1] = row end
+        end
+    end
+    if #all == 0 then featured = nil; return nil end
+    local at
+    for i, row in ipairs(all) do if row == featured then at = i end end
+    if not at or another then
+        local pick = math.random(#all)
+        if pick == at then pick = pick % #all + 1 end
+        featured = all[pick]
+    end
+    return addon.Sentence(featured)
+end
+addon.Feature = Feature
+
+-- time played: this character, and everyone on the account that the book has met
+function addon.Times()
+    local total, count = addon.Account()
+    return "Played " .. addon.Value("played", "time") .. "  \194\183  account " .. addon.Format(total, "time")
+        .. " (" .. count .. (count == 1 and " character)" or " characters)")
+end
+
+local CHAPTER_ICONS = {
+    Fighting = "INV_Sword_04", ["Getting about"] = "INV_Misc_Map_01", Riches = "INV_Misc_Coin_02", Earning = "INV_Misc_Bag_09",
+    Spending = "INV_Misc_Coin_05", Oops = "Spell_Shadow_DeathScream", Deeds = "INV_Misc_Note_01", Embarrassing = "INV_Misc_Bone_HumanSkull_01",
+    Social = "INV_Letter_15", Habits = "INV_Drink_07", Professions = "Trade_BlackSmithing",
+}
+local TILE_W, TILE_H = 105, 54
+local BODY = -62                 -- where a page starts, under the header
+
+local front, inside, tiles, trophies = {}, {}, {}, {}
+local brag, bragWords, back, heading
+
+local function Likely() return (IsInGroup and IsInGroup()) and "party" or "say" end
+
+local function Tile(i)
+    local b = tiles[i]
+    if b then return b end
+    b = CreateFrame("Button", nil, frame)
+    b:SetSize(TILE_W, TILE_H)
+    Round(b, 12, CARD)
+    local glow = b:CreateTexture(nil, "HIGHLIGHT")
+    glow:SetColorTexture(1, 1, 1, 0.05)
+    glow:SetPoint("TOPLEFT", 4, -4); glow:SetPoint("BOTTOMRIGHT", -4, 4)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(20, 20)
+    b.icon:SetPoint("TOP", 0, -8)
+    b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    b.label = Words(b, 11, INK, true)
+    b.label:SetPoint("BOTTOM", 0, 9)
+    b:SetScript("OnClick", function(self) chosen = self.chapter; addon.Redraw() end)
+    tiles[i] = b
+    return b
+end
+
+local function Fill()
+    if not frame then return end
+    local chapters = Chapters()
+    local open
+    for _, c in ipairs(chapters) do if c.name == chosen then open = c end end
+    chosen = open and open.name or nil
+
+    local level = UnitLevel and UnitLevel("player")
+    who:SetText(((UnitName and UnitName("player")) or "") .. (level and ("  \194\183  level " .. level) or ""))
+    account:SetText(addon.Times())
+
+    for _, f in ipairs(front) do if open then f:Hide() else f:Show() end end
+    for _, f in ipairs(inside) do if open then f:Show() else f:Hide() end end
+    for _, t in ipairs(tiles) do t:Hide() end
+    for _, c in ipairs(trophies) do c:Hide() end
+    for _, c in ipairs(cards) do c:Hide() end
+
+    if open then
+        heading:SetText(open.title)
+        for i, row in ipairs(open.rows) do
+            Show(Card(cards, i, CARD_W), row, PAD + ((i - 1) % 3) * (CARD_W + GAP), BODY - 34 - math.floor((i - 1) / 3) * (CARD_H + GAP))
+        end
+    else
+        local line = Feature()
+        bragWords:SetText(line and Drawn(line) or "Nothing to brag about yet. Go and do something.")
+        for i, row in ipairs(Trophies()) do
+            Show(Card(trophies, i, CARD_W), row, PAD + (i - 1) * (CARD_W + GAP), BODY - 104)
+        end
+        for i, c in ipairs(chapters) do
+            local b = Tile(i)
+            b.chapter = c.name
+            b.label:SetText(c.title)
+            b.icon:SetTexture("Interface\\Icons\\" .. (CHAPTER_ICONS[c.name] or "INV_Misc_Book_09"))
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", PAD + ((i - 1) % 4) * (TILE_W + 8), BODY - 210 - math.floor((i - 1) / 4) * (TILE_H + 8))
+            b:Show()
+        end
+    end
+
+    for _, s in ipairs(switches) do s.light(s.today == today) end
+    -- the brag most likely wanted is lit: the party when I am in one
+    for _, b in ipairs(brags) do b.light(b.where == Likely()) end
+
+    -- as tall as the tallest page, so it does not jump about and never scrolls
+    local tall = -BODY + 210 + math.ceil(#chapters / 4) * (TILE_H + 8)
+    for _, c in ipairs(chapters) do tall = math.max(tall, -BODY + 34 + math.ceil(#c.rows / 3) * (CARD_H + GAP)) end
+    frame:SetSize(WIDTH, tall + 52)
+    Rewrite()
+end
+-- which window: "front" (the usual), "cards" or "list". The list used to be a tick of its own
+addon.STYLES = { { "front", "Front page" }, { "cards", "Cards" }, { "list", "List" } }
+function addon.Style()
+    local d = BragBookDB
+    local style = d and (d.style or (d.oldStyle and "list"))
+    if style == "cards" or style == "list" then return style end
+    return "front"
+end
+function addon.OldStyle() return addon.Style() == "list" end
+local function Other() local s = addon.Style(); return (s == "list" and ns.old) or (s == "cards" and ns.cards) or nil end
+function addon.Redraw() local w = Other(); if w then w.Fill() else Fill() end end
+function addon.OpenChapter(name) chosen = name; addon.Redraw() end
+
+local function Build()
+    frame = CreateFrame("Frame", "BragBook_Window", UIParent)
+    frame:SetFrameStrata("HIGH")
+    frame:SetPoint("CENTER")
+    frame:SetSize(WIDTH, 480)
+    frame:SetMovable(true); frame:EnableMouse(true); frame:SetClampedToScreen(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    Round(frame, 20, GROUND)
+
+    who = Words(frame, 14, INK, true)
+    who:SetPoint("TOPLEFT", PAD, -16)
+    account = Words(frame, 11, FADED)
+    account:SetPoint("TOPLEFT", PAD, -38)
+
+    local close = Pill(frame, "x", 22, 22, function() frame:Hide() end)
+    close:SetPoint("TOPRIGHT", -12, -12)
+    switches = {}
+    for i, words in ipairs({ "All time", "This login" }) do
+        local s = Pill(frame, words, i == 1 and 68 or 80, 22, function() today = i == 2; Fill() end)
+        s.today = i == 2
+        s:SetPoint("TOPRIGHT", i == 1 and -124 or -40, -12)
+        switches[i] = s
+    end
+
+    -- the front page: the brag of the moment, three trophies, then the chapters
+    brag = CreateFrame("Button", nil, frame)
+    brag:SetSize(WIDTH - 2 * PAD, 92)
+    brag:SetPoint("TOPLEFT", PAD, BODY)
+    Round(brag, 12, CARD)
+    Outline(brag, 12)(true)
+    brag:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    local head = Words(brag, 10, FADED)
+    head:SetPoint("TOP", 0, -10)
+    head:SetText("Today's brag")
+    bragWords = Words(brag, 14, INK, true)
+    bragWords:SetPoint("TOPLEFT", 14, -28); bragWords:SetPoint("BOTTOMRIGHT", -14, 24)
+    bragWords:SetWordWrap(true)
+    local hint = Words(brag, 10, ACCENT)
+    hint:SetPoint("BOTTOM", 0, 9)
+    hint:SetText("Click to shout it  \194\183  right-click for another")
+    brag:SetScript("OnClick", function(_, button)
+        if button == "RightButton" then Feature(true); Fill()
+        elseif featured then addon.SendLine(addon.Sentence(featured), Likely()) end
+    end)
+    local more = Words(frame, 10, FADED)
+    more:SetPoint("TOPLEFT", PAD, BODY - 192)
+    more:SetText("Chapters")
+    front = { brag, more }
+
+    back = Pill(frame, "< Back", 60, 22, function() chosen = nil; Fill() end)
+    back:SetPoint("TOPLEFT", PAD, BODY)
+    heading = Words(frame, 14, ACCENT, true)
+    heading:SetPoint("TOPLEFT", PAD + 72, BODY - 4)
+    inside = { back, heading }
+
+    brags = {}
+    local wide = (WIDTH - 2 * PAD - 2 * GAP) / 3
+    for i, where in ipairs({ "say", "party", "guild" }) do
+        local b = Pill(frame, "Brag to " .. where, wide, 32, function() addon.Brag(where) end)
+        b.where = where
+        b:SetPoint("BOTTOMLEFT", PAD + (i - 1) * (wide + GAP), 14)
+        -- hovering shows the very lines the click would send
+        b:SetScript("OnEnter", function(self) addon.Preview(self, where) end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        brags[i] = b
+    end
+
+    -- redrawn each second, and on the very next frame after opening
+    local since = 0
+    frame:SetScript("OnShow", function() since = 1 end)
+    frame:SetScript("OnUpdate", function(_, elapsed)
+        since = since + elapsed
+        if since >= 1 then since = 0; Fill() end
+    end)
+    if UISpecialFrames then table.insert(UISpecialFrames, "BragBook_Window") end
+    frame:Hide()
+    Fill()
+end
+--------------------------------------------------------------------------------
+-- The Cards style: one headline number, chapters as pills and a card for each number
+--------------------------------------------------------------------------------
+do
+local frame, who, account, hero, heroWords, chosen
+local tabs, cards, switches, brags = {}, {}, {}, {}
+local today = false
+
+-- the headline: the first number I picked to brag about, else my killing blows
+local function Headline()
+    local first
+    for _, page in ipairs(addon.PAGES) do
+        for _, row in ipairs(page[2]) do
+            if addon.Picked(row[1]) then return row end
+            if row[1] == "kills" then first = row end
+        end
+    end
+    return first
+end
+
 local function Card(i)    local c = cards[i]
     if c then return c end
     c = CreateFrame("Button", nil, frame)
@@ -280,13 +582,6 @@ local function Card(i)    local c = cards[i]
     return c
 end
 
--- time played: this character, and everyone on the account that the book has met
-function addon.Times()
-    local total, count = addon.Account()
-    return "Played " .. addon.Value("played", "time") .. "  \194\183  account " .. addon.Format(total, "time")
-        .. " (" .. count .. (count == 1 and " character)" or " characters)")
-end
-
 local function Fill()
     if not frame then return end
     local chapters = Chapters()
@@ -301,7 +596,7 @@ local function Fill()
     hero:SetText(head and addon.Shows(head[1], head[3]) or "")
     heroWords:SetText(head and head[2]:lower() or "")
 
-    local x = PAD
+    local x, down = PAD, 0
     for i = 1, math.max(#chapters, #tabs) do
         local tab, c = tabs[i], chapters[i]
         if not tab then
@@ -314,7 +609,8 @@ local function Fill()
             local width = math.floor((tab.label:GetStringWidth() or 0) + 24)
             tab:SetSize(math.max(width, 48), 24)
             tab:ClearAllPoints()
-            tab:SetPoint("TOPLEFT", x, -134)
+            if x + math.max(width, 48) > WIDTH - PAD then x, down = PAD, down + 28 end
+            tab:SetPoint("TOPLEFT", x, -134 - down)
             x = x + math.max(width, 48) + 6
             tab.light(c.name == chosen)
             tab:Show()
@@ -329,6 +625,8 @@ local function Fill()
         if row then
             local c = Card(i)
             c.key, c.row = row[1], row
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", PAD + ((i - 1) % 3) * (CARD_W + GAP), -TOP - down - math.floor((i - 1) / 3) * (CARD_H + GAP))
             local words = addon.Shows(row[1], row[3])
             Face(c.value, (row[3] == "money" or #words > 9) and 14 or 19, true)
             c.value:SetText(words)
@@ -349,14 +647,11 @@ local function Fill()
     -- as tall as the fullest chapter, so it does not jump about and never scrolls
     local most = 3
     for _, c in ipairs(chapters) do most = math.max(most, #c.rows) end
-    frame:SetSize(WIDTH, TOP + math.ceil(most / 3) * (CARD_H + GAP) + 52)
+    frame:SetSize(WIDTH, TOP + down + math.ceil(most / 3) * (CARD_H + GAP) + 52)
     Rewrite()
 end
-function addon.OldStyle() return BragBookDB ~= nil and BragBookDB.oldStyle == true end
-function addon.Redraw() if addon.OldStyle() then ns.old.Fill() else Fill() end end
-
 local function Build()
-    frame = CreateFrame("Frame", "BragBook_Window", UIParent)
+    frame = CreateFrame("Frame", "BragBook_CardsWindow", UIParent)
     frame:SetFrameStrata("HIGH")
     frame:SetPoint("CENTER")
     frame:SetSize(WIDTH, 480)
@@ -404,9 +699,20 @@ local function Build()
         since = since + elapsed
         if since >= 1 then since = 0; Fill() end
     end)
-    if UISpecialFrames then table.insert(UISpecialFrames, "BragBook_Window") end
+    if UISpecialFrames then table.insert(UISpecialFrames, "BragBook_CardsWindow") end
     frame:Hide()
     Fill()
+end
+
+ns.cards = {
+    Fill = Fill,
+    Shown = function() return frame ~= nil and frame:IsShown() end,
+    Hide = function() if frame then frame:Hide() end end,
+    Toggle = function()
+        if not frame then Build() end
+        if frame:IsShown() then frame:Hide() else Fill(); frame:Show() end
+    end,
+}
 end
 function addon.Preview(owner, where)
     local tip = _G.GameTooltip
@@ -422,19 +728,96 @@ function addon.Preview(owner, where)
 end
 
 function addon.Toggle()
-    if addon.OldStyle() then ns.old.Toggle() return end
+    local other = Other()
+    if other then other.Toggle() return end
     if not frame then Build() end
-    if frame:IsShown() then frame:Hide() else Fill(); frame:Show() end
+    -- it opens on the front page, with a fresh brag
+    if frame:IsShown() then frame:Hide() else chosen, featured = nil, nil; Fill(); frame:Show() end
 end
 -- swap the look; whichever window was open stays open, in the new one
-function addon.SetOldStyle(on)
-    local open = (frame ~= nil and frame:IsShown()) or ns.old.Shown()
+function addon.SetStyle(style)
+    local open = (frame ~= nil and frame:IsShown()) or ns.old.Shown() or ns.cards.Shown()
     if frame then frame:Hide() end
     ns.old.Hide()
+    ns.cards.Hide()
     if not BragBookDB then addon.InitDB() end
-    BragBookDB.oldStyle = on and true or false
+    BragBookDB.style, BragBookDB.oldStyle = style, nil
     if open then addon.Toggle() end
 end
+function addon.SetOldStyle(on) addon.SetStyle(on and "list" or "front") end
+-- the button on the minimap: click for the book, right-click for the options, drag it round the rim
+local mini, category
+local function Spot() return (BragBookDB and BragBookDB.minimap) or {} end
+local function Keep()
+    if not BragBookDB then addon.InitDB() end
+    BragBookDB.minimap = BragBookDB.minimap or {}
+    return BragBookDB.minimap
+end
+local function PlaceMini()
+    local angle = math.rad(Spot().angle or 200)
+    local radius = ((Minimap:GetWidth() or 140) / 2) + 6
+    mini:ClearAllPoints()
+    mini:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
+end
+function addon.OpenOptions()
+    if Settings and Settings.OpenToCategory and category then Settings.OpenToCategory(category:GetID())
+    elseif InterfaceOptionsFrame_OpenToCategory then InterfaceOptionsFrame_OpenToCategory("Brag Book") end
+end
+function addon.MiniShown() return not Spot().hide end
+function addon.MakeMini()
+    if mini or not _G.Minimap then return mini end
+    mini = CreateFrame("Button", "BragBook_MinimapButton", Minimap)
+    mini:SetSize(31, 31)
+    mini:SetFrameStrata("MEDIUM")
+    mini:SetFrameLevel(8)
+    mini:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    mini:RegisterForDrag("LeftButton")
+    local icon = mini:CreateTexture(nil, "BACKGROUND")
+    icon:SetSize(20, 20)
+    icon:SetPoint("CENTER", 0, 1)
+    icon:SetTexture("Interface\\Icons\\INV_Misc_Book_09")
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local border = mini:CreateTexture(nil, "OVERLAY")
+    border:SetSize(53, 53)
+    border:SetPoint("TOPLEFT")
+    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    mini:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    mini:SetScript("OnClick", function(_, button)
+        if button == "RightButton" then addon.OpenOptions() else addon.Toggle() end
+    end)
+    mini:SetScript("OnDragStart", function(self)
+        self:SetScript("OnUpdate", function()
+            local mx, my = Minimap:GetCenter()
+            local cx, cy = GetCursorPosition()
+            local scale = Minimap:GetEffectiveScale()
+            Keep().angle = math.deg(math.atan2(cy / scale - my, cx / scale - mx))
+            PlaceMini()
+        end)
+    end)
+    mini:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    mini:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine("Brag Book", ACCENT[1], ACCENT[2], ACCENT[3])
+        GameTooltip:AddLine("Click: open the book", 1, 1, 1)
+        GameTooltip:AddLine("Right-click: options", 1, 1, 1)
+        GameTooltip:AddLine("Drag: move the button", 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    mini:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    PlaceMini()
+    if not addon.MiniShown() then mini:Hide() end
+    return mini
+end
+function addon.SetMini(on)
+    Keep().hide = (not on) or nil
+    if addon.MakeMini() then
+        if on then mini:Show() else mini:Hide() end
+    end
+end
+local login = CreateFrame("Frame")
+if login.RegisterEvent then login:RegisterEvent("PLAYER_LOGIN") end
+login:SetScript("OnEvent", function() addon.InitDB(); addon.MakeMini() end)
 
 -- the page under the game's own Options, AddOns: a tick for every row, two to a line
 local panel = CreateFrame("Frame", "BragBook_Options", UIParent)
@@ -453,15 +836,30 @@ panel:SetScript("OnShow", function()
     b:SetText("Open my Brag Book")
     b:SetScript("OnClick", function() addon.Toggle() end)
 
-    local old = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    old:SetPoint("TOPLEFT", 252, -74)
-    old:SetSize(22, 22)
-    Text(panel, "GameFontHighlightSmall", 278, -79, "Old style window")
-    old:SetChecked(addon.OldStyle())
-    old:SetScript("OnClick", function(self) addon.SetOldStyle(self:GetChecked() and true or false) end)
+    Text(panel, "GameFontHighlightSmall", 16, -107, "Window style")
+    local picks = {}
+    for i, style in ipairs(addon.STYLES) do
+        local pick = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+        pick:SetPoint("TOPLEFT", 120 + (i - 1) * 130, -102)
+        pick:SetSize(22, 22)
+        Text(panel, "GameFontHighlightSmall", 146 + (i - 1) * 130, -107, style[2])
+        pick:SetChecked(addon.Style() == style[1])
+        pick:SetScript("OnClick", function()
+            addon.SetStyle(style[1])
+            for j, other in ipairs(picks) do other:SetChecked(j == i) end
+        end)
+        picks[i] = pick
+    end
+
+    local dot = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    dot:SetPoint("TOPLEFT", 400, -74)
+    dot:SetSize(22, 22)
+    Text(panel, "GameFontHighlightSmall", 426, -79, "Minimap button")
+    dot:SetChecked(addon.MiniShown())
+    dot:SetScript("OnClick", function(self) addon.SetMini(self:GetChecked() and true or false) end)
 
     local list = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    list:SetPoint("TOPLEFT", 8, -104)
+    list:SetPoint("TOPLEFT", 8, -130)
     list:SetPoint("BOTTOMRIGHT", -30, 8)
     local holder = CreateFrame("Frame", nil, list)
     list:SetScrollChild(holder)
@@ -484,7 +882,8 @@ panel:SetScript("OnShow", function()
     holder:SetSize(520, -y)
 end)
 if Settings and Settings.RegisterCanvasLayoutCategory then
-    Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(panel, "Brag Book"))
+    category = Settings.RegisterCanvasLayoutCategory(panel, "Brag Book")
+    Settings.RegisterAddOnCategory(category)
 elseif InterfaceOptions_AddCategory then
     InterfaceOptions_AddCategory(panel)
 end

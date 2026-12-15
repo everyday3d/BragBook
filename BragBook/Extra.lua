@@ -16,8 +16,42 @@ Page("Embarrassing", {
     { "deathZone", "Favourite place to die", "text", false, true },
     { "afk", "Time spent away (AFK)", "time", false, true },
     { "deadTime", "Time spent dead", "time", false, true },
-    { "repairs", "Repair bills paid", "money", false, true },
 })
+-- where the gold comes from and where it goes, told apart by what was open (or just done) as it moved
+table.insert(addon.PAGES, 4, { "Earning", {
+    { "lootMoney", "Gold looted", "money" },
+    { "questMoney", "Gold from quests", "money" },
+    { "vendorMoney", "Gold from vendors", "money" },
+    { "greys", "Grey junk sold", nil, false, true },
+    { "greyGold", "Gold from grey junk", "money" },
+    { "mailMoney", "Gold from mail and auctions", "money" },
+    { "tradeMoney", "Gold from trades", "money" },
+    { "otherMoney", "Gold from elsewhere", "money" },
+    { "auctionsSold", "Auctions sold" },
+    { "bestSale", "Best auction sale", "money", true },
+    { "moneyMaker", "Best money maker", "text" },
+} })
+table.insert(addon.PAGES, 5, { "Spending", {
+    { "shopping", "Spent at vendors", "money" },
+    { "repairs", "Repair bills paid", "money" },
+    { "training", "Spent at trainers", "money" },
+    { "flightFare", "Spent on flights", "money" },
+    { "auctionSpent", "Spent at the auction house", "money" },
+    { "mailSpent", "Posted away", "money" },
+    { "tradeSpent", "Given away in trades", "money" },
+    { "otherSpent", "Spent elsewhere", "money" },
+    { "bestBuy", "Biggest single purchase", "money", true },
+    { "bestRepair", "Biggest repair bill", "money", true },
+    { "moneyPit", "Biggest money pit", "text" },
+} })
+-- the game's own red error messages
+table.insert(addon.PAGES, 6, { "Oops", {
+    { "outOfRange", "Out of range" },
+    { "facing", "Facing the wrong way" },
+    { "noPower", "Not enough mana or rage" },
+    { "bagsFull", "Bags were full" },
+    { "helpless", "Tried it dead or stunned" },
+} })
 Page("Social", {
     { "duelsWon", "Duels won" },
     { "duelsLost", "Duels lost", nil, false, true },
@@ -28,6 +62,15 @@ Page("Social", {
     { "lols", "Times I said lol", nil, false, true },
     { "emotes", "Emotes", nil, false, true },
     { "dances", "Dances", nil, false, true },
+    { "bosses", "Bosses downed" },
+    { "wipes", "Wipes" },
+    { "notReady", "Said not ready" },
+    { "ooms", "Times I said oom" },
+    { "brbs", "Times I said brb" },
+    { "gzs", "Times I said gz" },
+    { "rollsWon", "Loot rolls won", nil, false, true },
+    { "whispersOut", "Whispers sent" },
+    { "whispersIn", "Whispers received" },
 })
 Page("Habits", {
     { "meals", "Meals eaten", nil, false, true },
@@ -38,19 +81,19 @@ Page("Habits", {
     { "spell", "Most used spell", "text", false, true },
     { "longFlight", "Longest flight", "time", true, true },
     { "zone", "Favourite zone", "text", false, true },
+    { "longSession", "Longest session", "time", true },
+    { "mounts", "Times mounted up" },
+    { "petDeaths", "Pet deaths" },
+    { "broken", "Gear broken" },
+    { "destroyed", "Items destroyed" },
+    { "shots", "Screenshots taken" },
 })
-Page("Work", {
+Page("Professions", {
     { "herbs", "Herbs picked", nil, false, true },
     { "ore", "Veins mined", nil, false, true },
     { "skins", "Hides skinned", nil, false, true },
     { "crafted", "Things crafted", nil, false, true },
     { "cooked", "Food and drink made", nil, false, true },
-    { "rollsWon", "Loot rolls won", nil, false, true },
-    { "greys", "Grey junk sold", nil, false, true },
-    { "greyGold", "Gold from grey junk", "money", false, true },
-    { "questMoney", "Gold from quests", "money", false, true },
-    { "vendorMoney", "Gold from vendors", "money", false, true },
-    { "mailMoney", "Gold from mail and auctions", "money", false, true },
 })
 
 local function Name() return UnitName("player") end
@@ -98,16 +141,60 @@ end
 local repairAt, last = -100, nil
 local function Open(frame) return frame and frame.IsShown and frame:IsShown() end
 
+local fareAt, trainAt, tradeAt, lootAt, questAt = -100, -100, -100, -100, -100
+local unsure, unsureAt = 0, -100          -- the last money nobody had claimed: coin shared by the group says so late
+-- what a payment was for: the count it goes on, and the name it has as a money pit
+local function PaidFor()
+    local t = GetTime()
+    if t - repairAt < 2 then repairAt = -100; return "repairs", "repairs" end
+    if t - fareAt < 3 then fareAt = -100; return "flightFare", "flights" end
+    if Open(_G.MerchantFrame) then return "shopping", "vendors" end
+    if t - trainAt < 2 or Open(_G.ClassTrainerFrame) then return "training", "trainers" end
+    if Open(_G.AuctionFrame) or Open(_G.AuctionHouseFrame) then return "auctionSpent", "the auction house" end
+    if Open(_G.MailFrame) then return "mailSpent", "the mailbox" end
+    if Open(_G.TradeFrame) or t - tradeAt < 2 then return "tradeSpent", "trades" end
+    return "otherSpent"
+end
+-- and where money came from. Quest money is counted as the quest is handed in, so here it is only named
+local function CameFrom()
+    local t = GetTime()
+    if Open(_G.MerchantFrame) then return "vendorMoney", "vendors" end
+    if Open(_G.MailFrame) then return "mailMoney", "the mail" end
+    if Open(_G.QuestFrame) or t - questAt < 2 then return nil, "quests" end
+    if Open(_G.LootFrame) or t - lootAt < 3 then return "lootMoney", "looting" end
+    if Open(_G.TradeFrame) or t - tradeAt < 2 then return "tradeMoney", "trades" end
+    return "otherMoney"
+end
+
 local moneyWas = addon.Money
 function addon.Money(now)
     if now and not Secret(now) then
         local change = last and (now - last) or 0
-        if change < 0 and GetTime() - repairAt < 2 then addon.Add("repairs", -change); repairAt = -100
-        elseif change > 0 and Open(_G.MerchantFrame) then addon.Add("vendorMoney", change)
-        elseif change > 0 and Open(_G.MailFrame) then addon.Add("mailMoney", change) end
+        if change < 0 then
+            local key, pit = PaidFor()
+            addon.Add(key, -change)
+            if key == "repairs" then addon.Best("bestRepair", -change)
+            elseif key == "shopping" or key == "auctionSpent" then addon.Best("bestBuy", -change) end
+            if pit then addon.Tally("moneyPit", pit, -change) end
+        elseif change > 0 then
+            local key, maker = CameFrom()
+            if key then addon.Add(key, change) end
+            if maker then addon.Tally("moneyMaker", maker, change) end
+            if key == "otherMoney" then unsure, unsureAt = change, GetTime() end
+        end
         last = now
     end
     moneyWas(now)
+end
+
+-- "your share of the loot": no loot window, and the line can come after the money
+function addon.SharedCoin()
+    lootAt = GetTime()
+    if unsure > 0 and GetTime() - unsureAt < 1 then
+        addon.Move("otherMoney", "lootMoney", unsure)
+        addon.Tally("moneyMaker", "looting", unsure)
+        unsure = 0
+    end
 end
 
 --------------------------------------------------------------------------------
@@ -154,6 +241,10 @@ function addon.System(message)
         end
         return
     end
+    if Match(message, _G.ERR_AUCTION_SOLD_S or "A buyer has been found for your auction of %s.") then
+        addon.Add("auctionsSold", 1)
+        return
+    end
     -- %1$s is the winner in both of these
     local duel = Match(message, _G.DUEL_WINNER_KNOCKOUT or "%1$s has defeated %2$s in a duel")
         or Match(message, _G.DUEL_WINNER_RETREAT or "%2$s has fled from %1$s in a duel")
@@ -185,9 +276,16 @@ function addon.LootLine(message)
     end
 end
 
+local SAID = { lols = { "%Wlo+l%W" }, ooms = { "%Woom%W" }, brbs = { "%Wbrb%W" }, gzs = { "%Wgz%W", "%Wgratz?%W", "%Wgrats%W" } }
 function addon.Said(message)
     message = Plain(message, "string")
-    if message and (" " .. message:lower() .. " "):find("%Wlo+l%W") then addon.Add("lols", 1) end
+    if not message or addon.bragging then return end          -- my own brags do not count
+    local words = " " .. message:lower() .. " "
+    for key, patterns in pairs(SAID) do
+        for _, p in ipairs(patterns) do
+            if words:find(p) then addon.Add(key, 1); break end
+        end
+    end
 end
 
 -- using a bag slot while a vendor is open sells what is in it
@@ -199,6 +297,74 @@ function addon.Used(bag, slot)
     if not price or Secret(price) or price <= 0 then return end
     addon.Add("greys", info.stackCount or 1)
     addon.Add("greyGold", price * (info.stackCount or 1))
+end
+
+--------------------------------------------------------------------------------
+-- Oops, group life, and odds and ends
+--------------------------------------------------------------------------------
+local ERRORS = {
+    outOfRange = { "ERR_OUT_OF_RANGE", "SPELL_FAILED_OUT_OF_RANGE", "ERR_BADATTACKPOS" },
+    facing = { "ERR_BADATTACKFACING", "SPELL_FAILED_UNIT_NOT_INFRONT" },
+    noPower = { "ERR_OUT_OF_MANA", "ERR_OUT_OF_RAGE", "ERR_OUT_OF_ENERGY", "ERR_OUT_OF_FOCUS" },
+    bagsFull = { "ERR_INV_FULL", "ERR_BAG_FULL" },
+    helpless = { "ERR_PLAYER_DEAD", "SPELL_FAILED_CASTER_DEAD", "SPELL_FAILED_STUNNED", "ERR_GENERIC_STUNNED" },
+}
+local errorAt = {}
+function addon.Oops(message)
+    message = Plain(message, "string")
+    if not message then return end
+    for key, names in pairs(ERRORS) do
+        for _, name in ipairs(names) do
+            -- a mashed button says it many times over: once a second is plenty
+            if _G[name] == message then
+                if GetTime() - (errorAt[key] or -100) >= 1 then errorAt[key] = GetTime(); addon.Add(key, 1) end
+                return
+            end
+        end
+    end
+end
+
+function addon.Encounter(success)
+    success = Plain(success, "number")
+    if success then addon.Add(success == 1 and "bosses" or "wipes", 1) end
+end
+
+-- a piece of gear counts when it goes to nothing, not for being there already broken
+local wear = {}
+function addon.Wear()
+    if not GetInventoryItemDurability then return end
+    for slot = 1, 18 do
+        local now = Plain((GetInventoryItemDurability(slot)), "number")
+        if now == 0 and (wear[slot] or 0) > 0 then addon.Add("broken", 1) end
+        wear[slot] = now
+    end
+end
+
+-- what a sold auction paid, read as I take it out of the mail
+function addon.Invoice(index)
+    if not GetInboxInvoiceInfo then return end
+    local kind, _, _, bid = GetInboxInvoiceInfo(index)
+    if kind == "seller" then addon.Best("bestSale", Plain(bid, "number")) end
+end
+
+local mountedWas, petWas
+local tickMore = addon.Tick
+function addon.Tick(elapsed)
+    tickMore(elapsed)
+    local mounted = IsMounted and IsMounted() and not (UnitOnTaxi and UnitOnTaxi("player")) and true or false
+    if mounted and mountedWas == false then addon.Add("mounts", 1) end
+    mountedWas = mounted
+    local dead = UnitExists and UnitExists("pet") and UnitIsDead and UnitIsDead("pet") and true or false
+    if dead and petWas == false then addon.Add("petDeaths", 1) end
+    petWas = dead
+    -- a session runs from login to logout, a /reload in the middle does not end it
+    local mine = addon.InitDB()
+    if time and mine.loginAt then addon.Best("longSession", time() - mine.loginAt) end
+end
+function addon.Entered(isLogin)
+    local mine = addon.InitDB()
+    if time and (isLogin or not mine.loginAt) then mine.loginAt = time() end
+    addon.Wear()
 end
 
 --------------------------------------------------------------------------------
@@ -222,15 +388,26 @@ end
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "CHAT_MSG_SYSTEM", "CHAT_MSG_LOOT", "PLAYER_DEAD", "QUEST_TURNED_IN", "PLAYER_ENTERING_WORLD",
                      "GROUP_ROSTER_UPDATE", "MIRROR_TIMER_START", "MIRROR_TIMER_STOP", "UNIT_SPELLCAST_SUCCEEDED",
-                     "UNIT_SPELLCAST_CHANNEL_START" }) do
+                     "UNIT_SPELLCAST_CHANNEL_START", "TRADE_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "CHAT_MSG_MONEY", "UI_ERROR_MESSAGE", "ENCOUNTER_END",
+                     "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHAT_MSG_BN_WHISPER", "CHAT_MSG_BN_WHISPER_INFORM",
+                     "UPDATE_INVENTORY_DURABILITY", "SCREENSHOT_SUCCEEDED" }) do
     pcall(events.RegisterEvent, events, e)
 end
-events:SetScript("OnEvent", function(_, event, a, b, c)
-    if event == "CHAT_MSG_SYSTEM" then addon.System(a)
+events:SetScript("OnEvent", function(_, event, a, b, c, d, e)
+    if event == "UI_ERROR_MESSAGE" then addon.Oops(type(b) == "string" and b or a)
+    elseif event == "ENCOUNTER_END" then addon.Encounter(e)
+    elseif event == "CHAT_MSG_WHISPER" or event == "CHAT_MSG_BN_WHISPER" then addon.Add("whispersIn", 1)
+    elseif event == "CHAT_MSG_WHISPER_INFORM" or event == "CHAT_MSG_BN_WHISPER_INFORM" then addon.Add("whispersOut", 1)
+    elseif event == "UPDATE_INVENTORY_DURABILITY" then addon.Wear()
+    elseif event == "SCREENSHOT_SUCCEEDED" then addon.Add("shots", 1)
+    elseif event == "CHAT_MSG_SYSTEM" then addon.System(a)
     elseif event == "CHAT_MSG_LOOT" then addon.LootLine(a)
     elseif event == "PLAYER_DEAD" then addon.Died()
-    elseif event == "QUEST_TURNED_IN" then addon.Add("questMoney", Plain(c, "number"))
-    elseif event == "PLAYER_ENTERING_WORLD" then Where(); Grouped()
+    elseif event == "TRADE_CLOSED" then tradeAt = GetTime()
+    elseif event == "LOOT_OPENED" or event == "LOOT_CLOSED" then lootAt = GetTime()
+    elseif event == "CHAT_MSG_MONEY" then addon.SharedCoin()
+    elseif event == "QUEST_TURNED_IN" then questAt = GetTime(); addon.Add("questMoney", Plain(c, "number"))
+    elseif event == "PLAYER_ENTERING_WORLD" then Where(); Grouped(); addon.Entered(a)
     elseif event == "GROUP_ROSTER_UPDATE" then Grouped()
     elseif event == "MIRROR_TIMER_START" then if a == "BREATH" then breathing = true end
     elseif event == "MIRROR_TIMER_STOP" then if a == "BREATH" then breathing = false end
@@ -248,6 +425,12 @@ if hooksecurefunc then
         elseif _G[name] then hooksecurefunc(name, fn) end
     end
     Hook("RepairAllItems", function(guild) if not guild then repairAt = GetTime() end end)
+    Hook("TakeTaxiNode", function() fareAt = GetTime() end)
+    Hook("BuyTrainerService", function() trainAt = GetTime() end)
+    Hook("ConfirmReadyCheck", function(ready) if not ready or ready == 0 then addon.Add("notReady", 1) end end)
+    Hook("DeleteCursorItem", function() addon.Add("destroyed", 1) end)
+    Hook("TakeInboxMoney", addon.Invoice)
+    Hook("AutoLootMailItem", addon.Invoice)
     Hook("AcceptResurrect", function() addon.Add("raised", 1) end)
     Hook("ConfirmSummon", function() addon.Add("summoned", 1) end)
     if C_SummonInfo then Hook("ConfirmSummon", function() addon.Add("summoned", 1) end, C_SummonInfo) end

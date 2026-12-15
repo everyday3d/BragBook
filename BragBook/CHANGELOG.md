@@ -1,5 +1,22 @@
 # Brag Book changelog
 
+## 0.6.0
+
+### New
+- **Earning chapter:** gold looted, from quests, vendors, grey junk, mail, trades and elsewhere, plus your best money maker.
+- **Spending chapter:** vendors, repairs, trainers, flights, the auction house, mail, trades and elsewhere, plus your biggest money pit.
+- Each new number has 20 ways to brag about it. Loot, trades, elsewhere and everything spent (except repairs) are counted from this version on.
+- **Oops chapter:** out of range, facing the wrong way, out of mana or rage, full bags, and trying things while dead or stunned.
+- **More to brag about:** auctions sold and your best sale, biggest purchase and repair, bosses, wipes, not ready, oom, brb, gz, whispers, longest session, mounting up, pet deaths, broken gear, destroyed items and screenshots.
+- The new brags are all about life in Azeroth. These new numbers count from this version on.
+- **Minimap button:** click to open the book, right-click for options, drag to move it. Untick it in the options to hide it.
+
+### Changed
+- **New window:** it opens on a front page with a brag of the moment (click to shout it, right-click for another), three trophies and a tile for each chapter.
+- **Window style:** pick Front page, Cards (the previous window) or List in the options. Everyone starts on Front page, unless they had the old style ticked.
+- The Work chapter is now Professions. Loot rolls moved to Social and grey junk to Earning.
+- The money numbers that were under Shame and Work moved into these chapters and now show by default.
+
 ## 0.5.0
 
 Fully restart the game after updating (this version adds new files).
