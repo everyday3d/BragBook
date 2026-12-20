@@ -72,6 +72,25 @@ Page("Social", {
     { "whispersOut", "Whispers sent" },
     { "whispersIn", "Whispers received" },
 })
+-- dungeons and raids: what happened while inside, counted from this version on
+Page("Dungeons and raids", {
+    { "raids", "Raids entered" },
+    { "dungeonBosses", "Dungeon bosses downed" },
+    { "raidBosses", "Raid bosses downed" },
+    { "dungeonWipes", "Dungeon wipes" },
+    { "raidWipes", "Raid wipes" },
+    { "inDeaths", "Deaths inside" },
+    { "cleanRuns", "Dungeons with no wipe" },
+    { "inTime", "Time inside", "time" },
+    { "longRun", "Longest stay inside", "time", true },
+    { "longFight", "Longest boss fight", "time", true },
+    { "fastKill", "Fastest boss kill", "time" },
+    { "bossesMet", "Different bosses downed" },
+    { "cleared", "Dungeons beaten end to end" },
+    { "nextUp", "Closest to beating", "text" },
+    { "favDungeon", "Favourite dungeon", "text" },
+    { "nemesis", "Nemesis boss", "text" },
+})
 Page("Habits", {
     { "meals", "Meals eaten", nil, false, true },
     { "drinks", "Drinks", nil, false, true },
@@ -82,6 +101,7 @@ Page("Habits", {
     { "longFlight", "Longest flight", "time", true, true },
     { "zone", "Favourite zone", "text", false, true },
     { "longSession", "Longest session", "time", true },
+    { "bisLooted", "Best in slot items looted", nil, false, true },
     { "mounts", "Times mounted up" },
     { "petDeaths", "Pet deaths" },
     { "broken", "Gear broken" },
@@ -107,6 +127,8 @@ end
 -- Once a second, and the watch kept for falling
 --------------------------------------------------------------------------------
 local fellAt, breathing, flight = -100, false, 0
+-- the stay inside a dungeon or raid: how long, and what happened (addon.runKind is "party" or "raid" while inside)
+local stay, stayBosses, stayWipes, fightAt = 0, 0, 0, nil
 function addon.Falling() if IsFalling and IsFalling() then fellAt = GetTime() end end
 
 local tick = addon.Tick
@@ -133,6 +155,7 @@ function addon.Died()
     elseif GetTime() - fellAt < 1.5 then addon.Add("falls", 1) end
     local zone = Zone()
     if zone then addon.Tally("deathZone", zone, 1) end
+    if addon.runKind then addon.Add("inDeaths", 1) end
 end
 
 --------------------------------------------------------------------------------
@@ -324,9 +347,128 @@ function addon.Oops(message)
     end
 end
 
-function addon.Encounter(success)
+function addon.EncounterStart() fightAt = GetTime() end
+
+-- every boss the book has met: { kills, wipes, fastest (seconds), where }
+function addon.BossBook() return addon.InitDB().bossBook or {} end
+function addon.Encounter(success, name, id)
     success = Plain(success, "number")
-    if success then addon.Add(success == 1 and "bosses" or "wipes", 1) end
+    name = Plain(name, "string")
+    if not success then return end
+    local won = success == 1
+    addon.Add(won and "bosses" or "wipes", 1)
+    local kind = addon.runKind
+    if kind then
+        addon.Add((kind == "raid" and "raid" or "dungeon") .. (won and "Bosses" or "Wipes"), 1)
+        if won then stayBosses = stayBosses + 1 else stayWipes = stayWipes + 1 end
+    end
+    local seconds = fightAt and (GetTime() - fightAt) or nil
+    fightAt = nil
+    if seconds and seconds > 0 then addon.Best("longFight", seconds) end
+    if not name or name == "" then return end
+    local mine = addon.InitDB()
+    mine.bossBook = mine.bossBook or {}
+    local boss = mine.bossBook[name] or { kills = 0, wipes = 0 }
+    mine.bossBook[name] = boss
+    local known = ns.encounters and Plain(id, "number") and ns.encounters[id]
+    boss.where = Plain((GetInstanceInfo and GetInstanceInfo()), "string") or (known and known[1]) or boss.where
+    if won then
+        boss.kills = boss.kills + 1
+        addon.Beaten(known, id, name)
+        if seconds and seconds > 0 and (not boss.fastest or seconds < boss.fastest) then boss.fastest = seconds end
+        if seconds and seconds > 0 and (not mine.fastKill or seconds < mine.fastKill) then
+            mine.fastKill, mine.fastKillBoss = seconds, name
+        end
+    else
+        boss.wipes = boss.wipes + 1
+        addon.Tally("nemesis", name, 1)
+    end
+end
+
+-- every different boss fight beaten, and the dungeons beaten from end to end (their fights come from Bosses.lua)
+addon.Describe = addon.Describe or {}
+local totals
+local function Totals()
+    if totals then return totals end
+    totals = {}
+    for _, fight in pairs(ns.encounters or {}) do totals[fight[1]] = (totals[fight[1]] or 0) + 1 end
+    return totals
+end
+function addon.Beaten(known, id, name)
+    local mine = addon.InitDB()
+    mine.beaten = mine.beaten or {}
+    local key = known and id or ("n:" .. name)
+    if mine.beaten[key] then return end
+    mine.beaten[key] = true
+    addon.Add("bossesMet", 1)
+    if not known then return end
+    mine.fullClears = mine.fullClears or {}
+    local dungeon, done = known[1], 0
+    for fight, info in pairs(ns.encounters) do
+        if info[1] == dungeon and mine.beaten[fight] then done = done + 1 end
+    end
+    if done >= Totals()[dungeon] and not mine.fullClears[dungeon] then
+        mine.fullClears[dungeon] = true
+        addon.Add("cleared", 1)
+    end
+end
+
+-- the dungeon closest to being beaten end to end, started but not finished
+function addon.Describe.nextUp()
+    local mine = addon.InitDB()
+    local seen = {}
+    for fight, info in pairs(ns.encounters or {}) do
+        if mine.beaten and mine.beaten[fight] then seen[info[1]] = (seen[info[1]] or 0) + 1 end
+    end
+    local best, bestRatio
+    for dungeon, n in pairs(seen) do
+        local total = Totals()[dungeon]
+        if total and n < total and (not bestRatio or n / total > bestRatio) then best, bestRatio = dungeon, n / total end
+    end
+    if not best then return "-" end
+    return best .. " (" .. seen[best] .. " of " .. Totals()[best] .. ")"
+end
+
+-- the numbers that name the boss they were against
+addon.Describe = addon.Describe or {}
+function addon.Describe.fastKill(value, now)
+    local mine = addon.InitDB()
+    if now or not mine.fastKill then return nil end
+    return addon.Format(mine.fastKill, "time") .. " against " .. (mine.fastKillBoss or "a boss")
+end
+function addon.Describe.nemesis(value)
+    local top = addon.Top(value)
+    if not top then return "-" end
+    local n = value[top]
+    return top .. " (" .. n .. " wipe" .. (n == 1 and "" or "s") .. ")"
+end
+
+-- /brag bosses: each boss, how often it fell, how often it won, and the quickest kill
+function addon.ListBosses()
+    local names = {}
+    for name in pairs(addon.BossBook()) do names[#names + 1] = name end
+    table.sort(names)
+    if #names == 0 then addon.Print("No bosses met yet. Go and meet some."); return end
+    for _, name in ipairs(names) do
+        local b = addon.BossBook()[name]
+        addon.Print(name .. (b.where and (" (" .. b.where .. ")") or "") .. ": down " .. b.kills .. ", wiped " .. b.wipes
+            .. (b.fastest and (", quickest " .. addon.Format(b.fastest, "time")) or ""))
+    end
+end
+
+-- loot that OneForAll's lists call best in slot for some class and spec (only when OneForAll is installed)
+local lootedBefore = addon.Looted
+function addon.Looted(message)
+    lootedBefore(message)
+    local api = _G.OneForAll_API
+    if not (api and api.GetBisRank) then return end
+    message = Plain(message, "string")
+    if not message then return end
+    local mineFormat = (_G.LOOT_ITEM_SELF or "You receive loot: %s."):match("^(.-)%%s")
+    if not mineFormat or message:sub(1, #mineFormat) ~= mineFormat then return end
+    local id = tonumber(message:match("item:(%d+)"))
+    local ok, ranks = pcall(api.GetBisRank, id)
+    if id and ok and type(ranks) == "table" and #ranks > 0 then addon.Add("bisLooted", 1) end
 end
 
 -- a piece of gear counts when it goes to nothing, not for being there already broken
@@ -357,6 +499,11 @@ function addon.Tick(elapsed)
     local dead = UnitExists and UnitExists("pet") and UnitIsDead and UnitIsDead("pet") and true or false
     if dead and petWas == false then addon.Add("petDeaths", 1) end
     petWas = dead
+    if addon.runKind then
+        addon.Add("inTime", elapsed)
+        stay = stay + elapsed
+        addon.Best("longRun", stay)
+    end
     -- a session runs from login to logout, a /reload in the middle does not end it
     local mine = addon.InitDB()
     if time and mine.loginAt then addon.Best("longSession", time() - mine.loginAt) end
@@ -375,7 +522,16 @@ local function Where()
     local is, kind = false, nil
     if IsInInstance then is, kind = IsInInstance() end
     local dungeon = is and (kind == "party" or kind == "raid") or false
-    if dungeon and inside == false then addon.Add("dungeons", 1) end
+    if dungeon and inside == false then
+        addon.Add("dungeons", 1)
+        if kind == "raid" then addon.Add("raids", 1) end
+        local name = GetInstanceInfo and Plain((GetInstanceInfo()), "string")
+        if name and name ~= "" then addon.Tally("favDungeon", name, 1) end
+        stay, stayBosses, stayWipes = 0, 0, 0
+    end
+    -- leaving a dungeon where the bosses fell and nobody wiped
+    if not dungeon and inside and addon.runKind == "party" and stayBosses > 0 and stayWipes == 0 then addon.Add("cleanRuns", 1) end
+    addon.runKind = dungeon and kind or nil
     inside = dungeon
 end
 
@@ -388,14 +544,15 @@ end
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "CHAT_MSG_SYSTEM", "CHAT_MSG_LOOT", "PLAYER_DEAD", "QUEST_TURNED_IN", "PLAYER_ENTERING_WORLD",
                      "GROUP_ROSTER_UPDATE", "MIRROR_TIMER_START", "MIRROR_TIMER_STOP", "UNIT_SPELLCAST_SUCCEEDED",
-                     "UNIT_SPELLCAST_CHANNEL_START", "TRADE_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "CHAT_MSG_MONEY", "UI_ERROR_MESSAGE", "ENCOUNTER_END",
+                     "UNIT_SPELLCAST_CHANNEL_START", "TRADE_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "CHAT_MSG_MONEY", "UI_ERROR_MESSAGE", "ENCOUNTER_START", "ENCOUNTER_END",
                      "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHAT_MSG_BN_WHISPER", "CHAT_MSG_BN_WHISPER_INFORM",
                      "UPDATE_INVENTORY_DURABILITY", "SCREENSHOT_SUCCEEDED" }) do
     pcall(events.RegisterEvent, events, e)
 end
 events:SetScript("OnEvent", function(_, event, a, b, c, d, e)
     if event == "UI_ERROR_MESSAGE" then addon.Oops(type(b) == "string" and b or a)
-    elseif event == "ENCOUNTER_END" then addon.Encounter(e)
+    elseif event == "ENCOUNTER_START" then addon.EncounterStart()
+    elseif event == "ENCOUNTER_END" then addon.Encounter(e, b, a)
     elseif event == "CHAT_MSG_WHISPER" or event == "CHAT_MSG_BN_WHISPER" then addon.Add("whispersIn", 1)
     elseif event == "CHAT_MSG_WHISPER_INFORM" or event == "CHAT_MSG_BN_WHISPER_INFORM" then addon.Add("whispersOut", 1)
     elseif event == "UPDATE_INVENTORY_DURABILITY" then addon.Wear()

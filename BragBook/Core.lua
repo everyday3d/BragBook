@@ -6,6 +6,7 @@
 local ADDON, ns = ...
 local addon = {}
 ns.addon = addon
+_G.BragBookAPI = addon
 
 local function Secret(v) return _G.issecretvalue and _G.issecretvalue(v) or false end
 local function Plain(v, kind) if v == nil or Secret(v) or type(v) ~= kind then return nil end return v end
@@ -138,6 +139,11 @@ end
 function addon.Value(key, how, now)
     local value
     if now then value = session[key] else value = addon.FromGame(key) or Mine()[key] end
+    -- a few numbers say more than their count: the boss they were against (set in Extra.lua)
+    if addon.Describe and addon.Describe[key] then
+        local words = addon.Describe[key](value, now)
+        if words then return words end
+    end
     if how == "text" then return addon.Top(value) or "-" end
     return addon.Format(value or 0, how)
 end
@@ -636,7 +642,8 @@ local function Command(msg)
         addon.Reset()
         addon.Print("The book is empty again.")
     elseif cmd == "reset" then addon.Print("This empties the book for this character. Type /brag reset yes to do it.")
-    else addon.Print("/brag opens the book. Also: /brag say|party|raid|guild, /brag reset") end
+    elseif cmd == "bosses" and addon.ListBosses then addon.ListBosses()
+    else addon.Print("/brag opens the book. Also: /brag say|party|raid|guild, /brag bosses, /brag reset") end
 end
 addon.Command = Command
 

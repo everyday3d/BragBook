@@ -1,5 +1,23 @@
 # Brag Book changelog
 
+## 0.7.0
+
+Fully restart the game after updating.
+
+### New
+- **Dungeons and raids chapter:** raids entered, bosses downed and wipes (dungeons and raids counted apart), deaths inside, dungeons finished with no wipe, time inside, your longest stay and longest boss fight, your favourite dungeon and your nemesis boss.
+- **Boss by boss:** your fastest kill says which boss it was against, and the nemesis shows how often it wiped you. `/brag bosses` lists every boss you have met: kills, wipes, quickest kill and where it lives.
+- **Boss progress:** different bosses downed (each counted once), dungeons beaten end to end, and the dungeon you are closest to finishing. The boss lists come from the game's own boss fights, put together by OneForAll (Smoergi, GPL-3.0).
+- **OneForAll support** (only if you have OneForAll): a Brag Book page in its "3rd party plugins" tab, an info bar element, and a new number, best in slot items looted, using its best in slot lists.
+- New coloured pictures for every number and chapter, drawn for the book.
+- New artwork for the window: a banner, a glow over the pages and rays behind the brag of the moment.
+- Twenty new jokes for each new number.
+- One What's new window for all of my addons: after an update it opens by itself and lists every addon you have, each with its logo. Open it any time with `/brag new`. A shout out to the guild Leave it to Cleaver.
+
+### Notes
+- These numbers are counted from this version on; the game keeps no history of them.
+
+
 ## 0.6.1
 
 Fully restart the game after updating.

@@ -11,7 +11,7 @@ local GROUND, CARD = { 0.043, 0.059, 0.086, 0.98 }, { 0.082, 0.106, 0.149, 1 }
 local MEDIA = "Interface\\AddOns\\BragBook\\media\\"
 local PLAIN = "Fonts\\FRIZQT__.TTF"
 local CORNERS = { { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 }, { "BOTTOMLEFT", 0, 1, 1, 0 }, { "BOTTOMRIGHT", 1, 0, 1, 0 } }
-local TAB_NAMES = { ["Getting about"] = "Travel", Embarrassing = "Shame" }
+local TAB_NAMES = { ["Getting about"] = "Travel", Embarrassing = "Shame", ["Dungeons and raids"] = "Dungeons" }
 
 -- the game's own pictures, one for each number
 local ICONS = {
@@ -38,6 +38,40 @@ local ICONS = {
     meals = "INV_Misc_Food_14", drinks = "INV_Drink_07", potions = "INV_Potion_51",
 }
 
+-- Brag Book's own coloured pictures (media\art), one for each number; anything not listed keeps the game's icon
+local ART = {
+    kills = "sword", critters = "paw", deaths = "skull", life = "heart", bestDamage = "sword", bestDps = "bolt", bestHealing = "cross",
+    damage = "sword", healing = "cross", interrupts = "bolt", foot = "boot", ridden = "horseshoe", swum = "wave", flights = "wing",
+    airtime = "wing", jumps = "boot", hearths = "house", earned = "coin", spent = "purse", richest = "coin", bestPay = "coin",
+    rares = "gem", epics = "star", quests = "scroll", fish = "wave", levels = "star", played = "clock", perfect = "dice",
+    falls = "tomb", ones = "dice", drowned = "wave", deathZone = "pin", afk = "zzz", deadTime = "tomb", lootMoney = "purse",
+    questMoney = "scroll", vendorMoney = "coin", greys = "trash", greyGold = "trash", mailMoney = "letter", tradeMoney = "people",
+    otherMoney = "purse", auctionsSold = "anvil", bestSale = "coin", moneyMaker = "crown", shopping = "bag", repairs = "anvil",
+    training = "scroll", flightFare = "wing", auctionSpent = "anvil", mailSpent = "letter", tradeSpent = "people", otherSpent = "purse",
+    bestBuy = "coin", bestRepair = "anvil", moneyPit = "trash", outOfRange = "target", facing = "target", noPower = "drop",
+    bagsFull = "bag", helpless = "zzz", duelsWon = "sword", duelsLost = "skull", groups = "people", dungeons = "door",
+    raised = "ankh", summoned = "portal", lols = "smile", emotes = "smile", dances = "note", bosses = "crown", wipes = "tomb",
+    notReady = "clock", ooms = "drop", brbs = "clock", gzs = "star", rollsWon = "dice", whispersOut = "letter", whispersIn = "letter",
+    raids = "door", dungeonBosses = "crown", raidBosses = "crown", dungeonWipes = "tomb", raidWipes = "tomb", inDeaths = "skull",
+    cleanRuns = "star", inTime = "clock", longRun = "clock", longFight = "clock", fastKill = "bolt", favDungeon = "key", nemesis = "skull",
+    meals = "food", drinks = "cup", potions = "potion", bandages = "cross", resting = "moon", spell = "star", longFlight = "wing",
+    zone = "pin", longSession = "clock", mounts = "horseshoe", petDeaths = "paw", broken = "gear", destroyed = "trash",
+    bossesMet = "crown", cleared = "star", nextUp = "compass", bisLooted = "gem", shots = "camera", herbs = "leaf", ore = "gem", skins = "paw", crafted = "anvil", cooked = "pan",
+}
+local CHAPTER_ART = {
+    Fighting = "sword", ["Getting about"] = "compass", Riches = "coin", Earning = "purse", Spending = "bag", Oops = "tomb",
+    Deeds = "scroll", Embarrassing = "skull", Social = "bubble", ["Dungeons and raids"] = "door", Habits = "cup", Professions = "anvil",
+}
+-- a picture of mine fills its square; the game's own icons are cropped to lose their frame
+local function Picture(texture, art, game)
+    if art then
+        texture:SetTexture(MEDIA .. "art\\" .. art)
+        texture:SetTexCoord(0, 1, 0, 1)
+    else
+        texture:SetTexture("Interface\\Icons\\" .. game)
+        texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+end
 local frame, who, account, chosen, featured
 local cards, switches, brags = {}, {}, {}
 local lettering = {}          -- every string in my own font
@@ -225,6 +259,14 @@ local ABOUT = {
     crafted = "Things you have made.", cooked = "Food and drink you have made.", rollsWon = "Loot rolls you have won.",
     greys = "Grey items you have sold.", greyGold = "Money made from grey items.", questMoney = "Money paid out by quests.",
     vendorMoney = "Money paid out by vendors.", mailMoney = "Money that came out of the mailbox.",
+    raids = "Times you walked into a raid.", dungeonBosses = "Dungeon boss fights won.", raidBosses = "Raid boss fights won.",
+    dungeonWipes = "Dungeon boss fights lost.", raidWipes = "Raid boss fights lost.", inDeaths = "Times you died inside a dungeon or raid.",
+    cleanRuns = "Dungeons you left after killing a boss without a single wipe.", inTime = "Time spent inside dungeons and raids.",
+    longRun = "Your longest single stay inside a dungeon or raid.", longFight = "Your longest boss fight.",
+    fastKill = "Your quickest boss kill, and who it was against. /brag bosses lists every boss.",
+    favDungeon = "The dungeon or raid you have entered most.", bossesMet = "Different boss fights you have won, each counted once.",
+    cleared = "Dungeons where you have beaten every boss.", nextUp = "The dungeon you have started on and are nearest to finishing.",
+    bisLooted = "Loot that OneForAll lists as best in slot for some class and spec (needs OneForAll).", nemesis = "The boss that has wiped you most. /brag bosses lists every boss.",
 }
 
 local function Drawn(line)
@@ -237,11 +279,13 @@ local NEWER = { lootMoney = true, tradeMoney = true, otherMoney = true, moneyMak
 for _, key in ipairs({ "auctionsSold", "bestSale", "bestBuy", "bestRepair", "outOfRange", "facing", "noPower", "bagsFull",
     "helpless", "bosses", "wipes", "notReady", "ooms", "brbs", "gzs", "whispersOut", "whispersIn", "longSession", "mounts",
     "petDeaths", "broken", "destroyed", "shots" }) do NEWER[key] = true end
+for _, key in ipairs({ "raids", "dungeonBosses", "raidBosses", "dungeonWipes", "raidWipes", "inDeaths", "cleanRuns", "inTime", "longRun",
+    "longFight", "fastKill", "favDungeon", "nemesis", "bossesMet", "cleared", "nextUp", "bisLooted" }) do NEWER[key] = "0.7.0" end
 
 -- where the all time number comes from, so nobody has to guess
 local function Source(row)
     local key = row[1]
-    if NEWER[key] then return "Counted by Brag Book since version 0.6.0." end
+    if NEWER[key] then return "Counted by Brag Book since version " .. (NEWER[key] == true and "0.6.0" or NEWER[key]) .. "." end
     if addon.FromGame(key) then return "All time is the game's own total." end
     if key == "played" then return "All time is the game's own time played." end
     if key == "levels" then return "Worked out from your level." end
@@ -286,7 +330,7 @@ local function Card(list, i, width)
     glow:SetColorTexture(1, 1, 1, 0.04)
     glow:SetPoint("TOPLEFT", 4, -4); glow:SetPoint("BOTTOMRIGHT", -4, 4)
     c.icon = c:CreateTexture(nil, "ARTWORK")
-    c.icon:SetSize(18, 18)
+    c.icon:SetSize(21, 21)
     c.icon:SetPoint("TOPLEFT", 12, -10)
     c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)          -- without the game's square frame
     c.value = Words(c, 19, INK, true); c.value:SetPoint("TOPLEFT", 12, -32)
@@ -310,7 +354,7 @@ local function Show(c, row, x, y)
     Face(c.value, (row[3] == "money" or #words > 9) and 14 or 19, true)
     c.value:SetText(words)
     c.name:SetText(SHORT[row[1]] or row[2])
-    c.icon:SetTexture("Interface\\Icons\\" .. (ICONS[row[1]] or "INV_Misc_Book_09"))
+    Picture(c.icon, ART[row[1]], ICONS[row[1]] or "INV_Misc_Book_09")
     c.outline(addon.Picked(row[1]))
     c:Show()
 end
@@ -362,7 +406,7 @@ end
 local CHAPTER_ICONS = {
     Fighting = "INV_Sword_04", ["Getting about"] = "INV_Misc_Map_01", Riches = "INV_Misc_Coin_02", Earning = "INV_Misc_Bag_09",
     Spending = "INV_Misc_Coin_05", Oops = "Spell_Shadow_DeathScream", Deeds = "INV_Misc_Note_01", Embarrassing = "INV_Misc_Bone_HumanSkull_01",
-    Social = "INV_Letter_15", Habits = "INV_Drink_07", Professions = "Trade_BlackSmithing",
+    Social = "INV_Letter_15", ["Dungeons and raids"] = "INV_Misc_Key_03", Habits = "INV_Drink_07", Professions = "Trade_BlackSmithing",
 }
 local TILE_W, TILE_H = 105, 54
 local BODY = -62                 -- where a page starts, under the header
@@ -382,7 +426,7 @@ local function Tile(i)
     glow:SetColorTexture(1, 1, 1, 0.05)
     glow:SetPoint("TOPLEFT", 4, -4); glow:SetPoint("BOTTOMRIGHT", -4, 4)
     b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetSize(20, 20)
+    b.icon:SetSize(26, 26)
     b.icon:SetPoint("TOP", 0, -8)
     b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     b.label = Words(b, 11, INK, true)
@@ -424,7 +468,7 @@ local function Fill()
             local b = Tile(i)
             b.chapter = c.name
             b.label:SetText(c.title)
-            b.icon:SetTexture("Interface\\Icons\\" .. (CHAPTER_ICONS[c.name] or "INV_Misc_Book_09"))
+            Picture(b.icon, CHAPTER_ART[c.name], CHAPTER_ICONS[c.name] or "INV_Misc_Book_09")
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", PAD + ((i - 1) % 4) * (TILE_W + 8), BODY - 210 - math.floor((i - 1) / 4) * (TILE_H + 8))
             b:Show()
@@ -452,6 +496,7 @@ end
 function addon.OldStyle() return addon.Style() == "list" end
 local function Other() local s = addon.Style(); return (s == "list" and ns.old) or (s == "cards" and ns.cards) or nil end
 function addon.Redraw() local w = Other(); if w then w.Fill() else Fill() end end
+function addon.Chosen() return chosen end
 function addon.OpenChapter(name) chosen = name; addon.Redraw() end
 
 local function Build()
@@ -464,6 +509,13 @@ local function Build()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     Round(frame, 20, GROUND)
+    -- artwork drawn for the book: a glow over the body, a banner across the top
+    local glow = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    glow:SetTexture(MEDIA .. "glow")
+    glow:SetPoint("TOPLEFT", 4, -4); glow:SetPoint("BOTTOMRIGHT", -4, 4)
+    local banner = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+    banner:SetTexture(MEDIA .. "header")
+    banner:SetPoint("TOPLEFT"); banner:SetPoint("TOPRIGHT"); banner:SetHeight(WIDTH / 8)
 
     who = Words(frame, 14, INK, true)
     who:SetPoint("TOPLEFT", PAD, -16)
@@ -485,6 +537,9 @@ local function Build()
     brag:SetSize(WIDTH - 2 * PAD, 92)
     brag:SetPoint("TOPLEFT", PAD, BODY)
     Round(brag, 12, CARD)
+    local rays = brag:CreateTexture(nil, "BACKGROUND", nil, 1)
+    rays:SetTexture(MEDIA .. "rays")
+    rays:SetAllPoints()
     Outline(brag, 12)(true)
     brag:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     local head = Words(brag, 10, FADED)
@@ -566,7 +621,7 @@ local function Card(i)    local c = cards[i]
     glow:SetColorTexture(1, 1, 1, 0.04)
     glow:SetPoint("TOPLEFT", 4, -4); glow:SetPoint("BOTTOMRIGHT", -4, 4)
     c.icon = c:CreateTexture(nil, "ARTWORK")
-    c.icon:SetSize(18, 18)
+    c.icon:SetSize(21, 21)
     c.icon:SetPoint("TOPLEFT", 12, -10)
     c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)          -- without the game's square frame
     c.value = Words(c, 19, INK, true); c.value:SetPoint("TOPLEFT", 12, -32)
@@ -631,7 +686,7 @@ local function Fill()
             Face(c.value, (row[3] == "money" or #words > 9) and 14 or 19, true)
             c.value:SetText(words)
             c.name:SetText(SHORT[row[1]] or row[2])
-            c.icon:SetTexture("Interface\\Icons\\" .. (ICONS[row[1]] or "INV_Misc_Book_09"))
+            Picture(c.icon, ART[row[1]], ICONS[row[1]] or "INV_Misc_Book_09")
             c.outline(addon.Picked(row[1]))
             c:Show()
         else
@@ -660,6 +715,13 @@ local function Build()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     Round(frame, 20, GROUND)
+    -- artwork drawn for the book: a glow over the body, a banner across the top
+    local glow = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    glow:SetTexture(MEDIA .. "glow")
+    glow:SetPoint("TOPLEFT", 4, -4); glow:SetPoint("BOTTOMRIGHT", -4, 4)
+    local banner = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+    banner:SetTexture(MEDIA .. "header")
+    banner:SetPoint("TOPLEFT"); banner:SetPoint("TOPRIGHT"); banner:SetHeight(WIDTH / 8)
 
     who = Words(frame, 14, INK, true)
     who:SetPoint("TOPLEFT", PAD, -16)
@@ -775,7 +837,7 @@ function addon.MakeMini()
     local icon = mini:CreateTexture(nil, "BACKGROUND")
     icon:SetSize(20, 20)
     icon:SetPoint("CENTER", 0, 1)
-    icon:SetTexture("Interface\\Icons\\INV_Misc_Book_09")
+    icon:SetTexture(MEDIA .. "art\\scroll")
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     local border = mini:CreateTexture(nil, "OVERLAY")
     border:SetSize(53, 53)

@@ -1,18 +1,23 @@
 ## Interface: 16001
 ## Title: Brag Book
 ## Notes: The numbers worth showing off: kills, deaths, best fights, miles walked, jumps, gold and more.
-## Version: 0.6.1
-## X-Whats-New: 0.6.1 | Earning, Spending and Oops chapters, and a lot more to brag about. | A new front page window and a minimap button.
+## Version: 0.7.0
+## X-Whats-New: 0.7.0 | A Dungeons and raids chapter: bosses downed and wipes in dungeons and raids, time inside, your fastest kill and nemesis boss, and how close each dungeon is to a full clear. | /brag bosses lists every boss you have met. | New coloured pictures and artwork for the window. | Works with OneForAll if you have it.
 ## X-Curse-Project-ID: 1870212
 ## Author: everyday3d
 ## License: GPL-3.0-or-later
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
+## OptionalDeps: OneForAll
 ## SavedVariables: BragBookDB, BragBookSeen
 
+WhatsNew.lua
 Debug.lua
 Jokes.lua
 Jokes2.lua
+Jokes3.lua
 Core.lua
+Bosses.lua
 Extra.lua
 OldWindow.lua
 Window.lua
+OneForAll.lua
