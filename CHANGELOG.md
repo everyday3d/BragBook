@@ -1,5 +1,16 @@
 # Brag Book changelog
 
+## 0.9.0
+
+Fully restart the game after updating.
+
+### New
+- A "NEW RECORD!" card pops up when you beat your biggest move in a fight.
+- `/brag toast` shows you the card.
+
+### Removed
+- The "Biggest single hit" record is gone: the game hides hit amounts from addons, so it could never fill in.
+
 ## 0.8.0
 
 ### New

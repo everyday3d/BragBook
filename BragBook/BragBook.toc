@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Brag Book
 ## Notes: The numbers worth showing off: kills, deaths, best fights, miles walked, jumps, gold and more.
-## Version: 0.8.0
-## X-Whats-New: 0.8.0 | New records: your biggest single hit and your biggest move in a fight, told in chat with icons.
+## Version: 0.9.0
+## X-Whats-New: 0.9.0 | A NEW RECORD card for your biggest move in a fight. The biggest single hit record is gone: the game hides hit amounts.
 ## X-Curse-Project-ID: 1870212
 ## Author: everyday3d
 ## License: GPL-3.0-or-later

@@ -1,6 +1,12 @@
 -- What's new, shown in the What's new window. Made from CHANGELOG.md by tools\make_whatsnew.ps1: do not edit by hand.
 local ADDON, ns = ...
 ns.NewsData = {
+    { version = "0.9.0", changes = {
+        "Fully restart the game after updating.",
+        "A \"NEW RECORD!\" card pops up when you beat your biggest move in a fight.",
+        "/brag toast shows you the card.",
+        "The \"Biggest single hit\" record is gone: the game hides hit amounts from addons, so it could never fill in.",
+    } },
     { version = "0.8.0", changes = {
         "Two new records: your biggest single hit (when you are solo) and your biggest move in a fight.",
         "New record messages in chat carry the game's icons.",
@@ -47,10 +53,5 @@ ns.NewsData = {
     } },
     { version = "0.4.0", changes = {
         "An \"Old style window\" tick in the options brings back the window with the chapter names down the left. Hovering a row there shows the same details as a card.",
-    } },
-    { version = "0.3.1", changes = {
-        "Card names, some numbers and some buttons could show up blank.",
-        "A long card name was cut off.",
-        "Hover a card to see what it counts, your all-time and this-login numbers, and how it reads as a brag.",
     } },
 }
