@@ -1,6 +1,10 @@
 -- What's new, shown in the What's new window. Made from CHANGELOG.md by tools\make_whatsnew.ps1: do not edit by hand.
 local ADDON, ns = ...
 ns.NewsData = {
+    { version = "0.8.0", changes = {
+        "Two new records: your biggest single hit (when you are solo) and your biggest move in a fight.",
+        "New record messages in chat carry the game's icons.",
+    } },
     { version = "0.7.0", changes = {
         "Fully restart the game after updating.",
         "Dungeons and raids chapter: raids entered, bosses downed and wipes (dungeons and raids counted apart), deaths inside, dungeons finished with no wipe, time inside, your longest stay and longest boss fight, your favourite dungeon and your nemesis boss.",
@@ -48,11 +52,5 @@ ns.NewsData = {
         "Card names, some numbers and some buttons could show up blank.",
         "A long card name was cut off.",
         "Hover a card to see what it counts, your all-time and this-login numbers, and how it reads as a brag.",
-    } },
-    { version = "0.3.0", changes = {
-        "A new card window: your headline number up top, chapters as tabs, and every number on its own card with a game icon.",
-        "A cleaner, modern font.",
-        "Brag to say, party or guild from three buttons along the bottom.",
-        "Your name and level at the top of the window.",
     } },
 }

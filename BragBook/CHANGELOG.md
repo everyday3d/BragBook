@@ -1,5 +1,11 @@
 # Brag Book changelog
 
+## 0.8.0
+
+### New
+- Two new records: your biggest single hit (when you are solo) and your biggest move in a fight.
+- New record messages in chat carry the game's icons.
+
 ## 0.7.0
 
 Fully restart the game after updating.

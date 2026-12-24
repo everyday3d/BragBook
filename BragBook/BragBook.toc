@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Brag Book
 ## Notes: The numbers worth showing off: kills, deaths, best fights, miles walked, jumps, gold and more.
-## Version: 0.7.0
-## X-Whats-New: 0.7.0 | A Dungeons and raids chapter: bosses downed and wipes in dungeons and raids, time inside, your fastest kill and nemesis boss, and how close each dungeon is to a full clear. | /brag bosses lists every boss you have met. | New coloured pictures and artwork for the window. | Works with OneForAll if you have it.
+## Version: 0.8.0
+## X-Whats-New: 0.8.0 | New records: your biggest single hit and your biggest move in a fight, told in chat with icons.
 ## X-Curse-Project-ID: 1870212
 ## Author: everyday3d
 ## License: GPL-3.0-or-later
