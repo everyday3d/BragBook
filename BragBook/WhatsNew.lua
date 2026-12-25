@@ -1,6 +1,9 @@
 -- What's new, shown in the What's new window. Made from CHANGELOG.md by tools\make_whatsnew.ps1: do not edit by hand.
 local ADDON, ns = ...
 ns.NewsData = {
+    { version = "0.9.1", changes = {
+        "The new record card and chat message now name the move: \"Biggest Frostbolt yet: 3,252 in one fight\".",
+    } },
     { version = "0.9.0", changes = {
         "Fully restart the game after updating.",
         "A \"NEW RECORD!\" card pops up when you beat your biggest move in a fight.",
@@ -50,8 +53,5 @@ ns.NewsData = {
     { version = "0.4.1", changes = {
         "Fully restart the game after updating (this version adds a new file).",
         "/brag debug: prints your version and any errors from the addon since you logged in, ready to screenshot for a bug report.",
-    } },
-    { version = "0.4.0", changes = {
-        "An \"Old style window\" tick in the options brings back the window with the chapter names down the left. Hovering a row there shows the same details as a card.",
     } },
 }

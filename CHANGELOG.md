@@ -1,5 +1,10 @@
 # Brag Book changelog
 
+## 0.9.1
+
+### Changed
+- The new record card and chat message now name the move: "Biggest Frostbolt yet: 3,252 in one fight".
+
 ## 0.9.0
 
 Fully restart the game after updating.
