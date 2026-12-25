@@ -1,6 +1,12 @@
 -- What's new, shown in the What's new window. Made from CHANGELOG.md by tools\make_whatsnew.ps1: do not edit by hand.
 local ADDON, ns = ...
 ns.NewsData = {
+    { version = "0.10.0", changes = {
+        "Merry Christmas!",
+        "Fully restart the game after updating (this version adds a new file).",
+        "Spell records: each spell's best total in one fight, with the one before it. Open it with the Spell records button under the book, or /brag records.",
+        "A \"NEW RECORD!\" card when any spell beats its best, a \"Your best\" line on the spell's tooltip, an optional sound, and a click to quieten a spell.",
+    } },
     { version = "0.9.1", changes = {
         "The new record card and chat message now name the move: \"Biggest Frostbolt yet: 3,252 in one fight\".",
     } },
@@ -49,9 +55,5 @@ ns.NewsData = {
         "20 jokes for every stat, about 1,260 in all.",
         "20 openers and 20 closers.",
         "Each brag moves on to the next set of jokes, and Brag Book remembers where it got to between logins.",
-    } },
-    { version = "0.4.1", changes = {
-        "Fully restart the game after updating (this version adds a new file).",
-        "/brag debug: prints your version and any errors from the addon since you logged in, ready to screenshot for a bug report.",
     } },
 }

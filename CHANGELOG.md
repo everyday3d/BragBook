@@ -1,5 +1,14 @@
 # Brag Book changelog
 
+## 0.10.0
+
+Fully restart the game after updating (this version adds a new file).
+Merry Christmas!
+
+### New
+- Spell records: each spell's best total in one fight, with the one before it. Open it with the Spell records button under the book, or `/brag records`.
+- A "NEW RECORD!" card when any spell beats its best, a "Your best" line on the spell's tooltip, an optional sound, and a click to quieten a spell.
+
 ## 0.9.1
 
 ### Changed
