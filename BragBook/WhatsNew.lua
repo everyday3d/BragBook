@@ -1,6 +1,9 @@
 -- What's new, shown in the What's new window. Made from CHANGELOG.md by tools\make_whatsnew.ps1: do not edit by hand.
 local ADDON, ns = ...
 ns.NewsData = {
+    { version = "0.10.1", changes = {
+        "The new record card and its sound are switched off for now. Records are still told in chat.",
+    } },
     { version = "0.10.0", changes = {
         "Merry Christmas!",
         "Fully restart the game after updating (this version adds a new file).",
@@ -48,12 +51,5 @@ ns.NewsData = {
         "Window style: pick Front page, Cards (the previous window) or List in the options. Everyone starts on Front page, unless they had the old style ticked.",
         "The Work chapter is now Professions. Loot rolls moved to Social and grey junk to Earning.",
         "The money numbers that were under Shame and Work moved into these chapters and now show by default.",
-    } },
-    { version = "0.5.0", changes = {
-        "Fully restart the game after updating (this version adds new files).",
-        "Brags are now announcements, with a town crier opening and a parting line.",
-        "20 jokes for every stat, about 1,260 in all.",
-        "20 openers and 20 closers.",
-        "Each brag moves on to the next set of jokes, and Brag Book remembers where it got to between logins.",
     } },
 }

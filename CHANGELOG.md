@@ -1,5 +1,10 @@
 # Brag Book changelog
 
+## 0.10.1
+
+### Changed
+- The new record card and its sound are switched off for now. Records are still told in chat.
+
 ## 0.10.0
 
 Fully restart the game after updating (this version adds a new file).
