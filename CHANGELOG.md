@@ -1,5 +1,12 @@
 # Brag Book changelog
 
+## 0.11.0
+
+### Changed
+- The options page has a new look: a title band, a switch for each setting and teal buttons.
+- The options are in two columns: what the book shows, and the window style.
+- Fully quit and restart the game after updating (there is a new file).
+
 ## 0.10.1
 
 ### Changed

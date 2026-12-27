@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Brag Book
 ## Notes: The numbers worth showing off: kills, deaths, best fights, miles walked, jumps, gold and more.
-## Version: 0.10.1
-## X-Whats-New: 0.10.1 | The new record card is off for now.
+## Version: 0.11.0
+## X-Whats-New: 0.11.0 | A new look for the options page. Restart the game.
 ## X-Curse-Project-ID: 1870212
 ## Author: everyday3d
 ## License: GPL-3.0-or-later
@@ -18,6 +18,7 @@ Jokes3.lua
 Core.lua
 Bosses.lua
 Extra.lua
+OptionsKit.lua
 OldWindow.lua
 Window.lua
 Records.lua
