@@ -1,6 +1,9 @@
 -- What's new, shown in the What's new window. Made from CHANGELOG.md by tools\make_whatsnew.ps1: do not edit by hand.
 local ADDON, ns = ...
 ns.NewsData = {
+    { version = "0.11.1", changes = {
+        "Rounder corners on windows, buttons and panels, and switches where there were still tick boxes.",
+    } },
     { version = "0.11.0", changes = {
         "The options page has a new look: a title band, a switch for each setting and teal buttons.",
         "The options are in two columns: what the book shows, and the window style.",
@@ -39,9 +42,5 @@ ns.NewsData = {
         "Twenty new jokes for each new number.",
         "One What's new window for all of my addons: after an update it opens by itself and lists every addon you have, each with its logo. Open it any time with /brag new. A shout out to the guild Leave it to Cleaver.",
         "These numbers are counted from this version on; the game keeps no history of them.",
-    } },
-    { version = "0.6.1", changes = {
-        "Fully restart the game after updating.",
-        "After an update, what changed is shown in chat, once.",
     } },
 }

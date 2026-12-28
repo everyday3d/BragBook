@@ -1,5 +1,10 @@
 # Brag Book changelog
 
+## 0.11.1
+
+### Changed
+- Rounder corners on windows, buttons and panels, and switches where there were still tick boxes.
+
 ## 0.11.0
 
 ### Changed
